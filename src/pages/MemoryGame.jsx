@@ -374,7 +374,16 @@ export default function MemoryGame() {
               return (
                 <motion.div
                   key={card.u_id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={isFlipped ? card.name : 'Face-down F1 driver card'}
                   onPointerDown={() => handleCardPointerDown(card.u_id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleCardPointerDown(card.u_id);
+                    }
+                  }}
                   animate={{
                     rotateY: isFlipped ? 180 : 0,
                     scale: isSolved ? 0.96 : 1,
@@ -453,10 +462,8 @@ export default function MemoryGame() {
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '20px' }}>
-            <Link to="/" style={{ flex: 1 }}>
-              <button className={styles.button} style={{ width: '100%' }}>
-                <ArrowLeft size={16} strokeWidth={1.75} /> Library
-              </button>
+            <Link to="/" className={styles.button} style={{ flex: 1, textDecoration: 'none' }}>
+              <ArrowLeft size={16} strokeWidth={1.75} /> Library
             </Link>
             <button type="button" className={styles.button} onClick={fetchLeaderboard} style={{ flex: 1 }}>
               <Trophy size={16} strokeWidth={1.75} /> Ranks

@@ -20,6 +20,7 @@ import {
   getDailyCareerDriver,
   getRandomCareerDriver,
   getLocalDateKey,
+  normalizeSearchText,
   generateCareerClues,
   generateCareerShareText,
 } from '../utils/f1PaddockData';
@@ -32,6 +33,7 @@ const F1PaddockCareer = () => {
   const { sound } = useSound();
 
   const [mode, setMode] = useState('daily');
+  const [dailyDateKey, setDailyDateKey] = useState(() => getLocalDateKey());
   const [secretDriver, setSecretDriver] = useState(() => getDailyCareerDriver());
   const [currentStep, setCurrentStep] = useState(1);
   const [guesses, setGuesses] = useState([]);
@@ -62,8 +64,22 @@ const F1PaddockCareer = () => {
   });
 
   useEffect(() => {
+    const syncDay = () => {
+      const today = getLocalDateKey();
+      setDailyDateKey((prev) => (prev === today ? prev : today));
+    };
+    window.addEventListener('focus', syncDay);
+    document.addEventListener('visibilitychange', syncDay);
+    return () => {
+      window.removeEventListener('focus', syncDay);
+      document.removeEventListener('visibilitychange', syncDay);
+    };
+  }, []);
+
+  useEffect(() => {
     if (mode === 'daily') {
-      const todayKey = `nexus_f1_career_daily_${getLocalDateKey()}`;
+      setSecretDriver(getDailyCareerDriver());
+      const todayKey = `nexus_f1_career_daily_${dailyDateKey}`;
       const savedDaily = localStorage.getItem(todayKey);
       if (savedDaily) {
         try {
@@ -72,12 +88,17 @@ const F1PaddockCareer = () => {
           setGuesses(parsed.guesses || []);
           setIsWon(parsed.isWon || false);
           setIsGameOver(parsed.isGameOver || false);
+          return;
         } catch {
           // ignore
         }
       }
+      setCurrentStep(1);
+      setGuesses([]);
+      setIsWon(false);
+      setIsGameOver(false);
     }
-  }, [mode]);
+  }, [mode, dailyDateKey]);
 
   const dropdownRef = useRef(null);
   useEffect(() => {
@@ -102,20 +123,27 @@ const F1PaddockCareer = () => {
   }, []);
 
   const filteredDrivers = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = normalizeSearchText(searchQuery);
     if (!q) return [];
     return F1_DRIVERS.filter((d) => {
       if (guesses.some((g) => g.driver.id === d.id)) return false;
       return (
-        d.name.toLowerCase().includes(q) ||
-        d.code.toLowerCase().includes(q) ||
-        d.currentTeam.toLowerCase().includes(q)
+        normalizeSearchText(d.name).includes(q) ||
+        normalizeSearchText(d.code).includes(q) ||
+        normalizeSearchText(d.currentTeam).includes(q)
       );
     }).slice(0, 6);
   }, [searchQuery, guesses]);
 
   const handleGuess = (driver) => {
     if (isGameOver) return;
+    if (mode === 'daily') {
+      const currentDay = getLocalDateKey();
+      if (currentDay !== dailyDateKey) {
+        setDailyDateKey(currentDay);
+        return;
+      }
+    }
 
     const isMatch = driver.id === secretDriver.id;
     const newGuesses = [
@@ -133,7 +161,7 @@ const F1PaddockCareer = () => {
       updateEndStats(true, currentStep);
 
       if (mode === 'daily') {
-        const todayKey = `nexus_f1_career_daily_${getLocalDateKey()}`;
+        const todayKey = `nexus_f1_career_daily_${dailyDateKey}`;
         try {
           localStorage.setItem(
             todayKey,
@@ -155,7 +183,7 @@ const F1PaddockCareer = () => {
         updateEndStats(false, currentStep);
 
         if (mode === 'daily') {
-          const todayKey = `nexus_f1_career_daily_${getLocalDateKey()}`;
+          const todayKey = `nexus_f1_career_daily_${dailyDateKey}`;
           try {
             localStorage.setItem(
               todayKey,
@@ -175,7 +203,7 @@ const F1PaddockCareer = () => {
         setCurrentStep(nextStep);
 
         if (mode === 'daily') {
-          const todayKey = `nexus_f1_career_daily_${getLocalDateKey()}`;
+          const todayKey = `nexus_f1_career_daily_${dailyDateKey}`;
           try {
             localStorage.setItem(
               todayKey,
@@ -196,12 +224,19 @@ const F1PaddockCareer = () => {
 
   const handleRevealClue = () => {
     if (currentStep >= MAX_STEPS || isGameOver) return;
+    if (mode === 'daily') {
+      const currentDay = getLocalDateKey();
+      if (currentDay !== dailyDateKey) {
+        setDailyDateKey(currentDay);
+        return;
+      }
+    }
     sound?.playMove?.();
     const nextStep = currentStep + 1;
     setCurrentStep(nextStep);
 
     if (mode === 'daily') {
-      const todayKey = `nexus_f1_career_daily_${getLocalDateKey()}`;
+      const todayKey = `nexus_f1_career_daily_${dailyDateKey}`;
       try {
         localStorage.setItem(
           todayKey,

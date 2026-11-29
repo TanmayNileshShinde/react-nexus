@@ -1186,10 +1186,18 @@ export function generateCareerClues(driver) {
   ];
 }
 
+export function normalizeSearchText(value = '') {
+  return String(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export function generateCareerShareText(driver, step, isWon, mode = 'Daily') {
   const score = isWon ? (6 - step) * 200 : 0;
   const boxes = [1, 2, 3, 4, 5]
-    .map((s) => (s < step ? '🟥' : s === step && isWon ? '🟩' : '⬜'))
+    .map((s) => (s < step || (s === step && !isWon) ? '🟥' : s === step && isWon ? '🟩' : '⬜'))
     .join('');
 
   return `🏎️ PaddockDle Career (${mode})\n${isWon ? `Identified in Clue ${step}/5!` : 'DNF (Out of clues)'}\nScore: ${score} pts\n${boxes}\n\nhttps://react-nexus.web.app/paddockdle-career`;

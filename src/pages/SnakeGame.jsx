@@ -6,7 +6,7 @@ import sound from '../utils/audioFX';
 
 // firebase
 import { db } from '../firebase';
-import { doc, setDoc, getDoc, updateDoc, increment, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, runTransaction, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 
 const GRID_SIZE = 25; 
@@ -25,6 +25,7 @@ const SnakeGame = () => {
   const [snake, setSnake] = useState(INITIAL_SNAKE);
   const [food, setFood] = useState({ x: 5, y: 5 });
   const [isGameOver, setIsGameOver] = useState(false);
+  const [isBoardCleared, setIsBoardCleared] = useState(false);
   const [score, setScore] = useState(0);
 
   const snakeRef = useRef(INITIAL_SNAKE);
@@ -114,30 +115,39 @@ const SnakeGame = () => {
     setSnake(INITIAL_SNAKE);
     setFood(initialFood);
     setScore(0);
+    setIsBoardCleared(false);
     setIsGameOver(false);
   };
 
-  const gameOver = async (isBoardCleared = false) => {
-    if (isBoardCleared) sound.playVictory();
+  const gameOver = async (boardCleared = false) => {
+    setIsBoardCleared(boardCleared);
+    if (boardCleared) sound.playVictory();
     else sound.playGameOver();
     setIsGameOver(true);
     if (!user) return;
 
     const finalScore = scoreRef.current;
     const userRef = doc(db, "users", user.uid);
-    const isNewHighScore = finalScore > (stats.snakeHighScore || 0);
-
-    setStats(prev => ({
-      ...prev,
-      snakeHighScore: isNewHighScore ? finalScore : (prev.snakeHighScore || 0),
-      snakeMatches: (prev.snakeMatches || 0) + 1
-    }));
 
     try {
-      await updateDoc(userRef, {
-        snakeMatches: increment(1),
-        ...(isNewHighScore && { snakeHighScore: finalScore })
+      const updated = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const existing = snap.exists() ? snap.data() : {};
+        const nextHigh = Math.max(existing.snakeHighScore || 0, finalScore);
+        const nextMatches = (existing.snakeMatches || 0) + 1;
+        tx.set(
+          userRef,
+          {
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            snakeHighScore: nextHigh,
+            snakeMatches: nextMatches,
+          },
+          { merge: true }
+        );
+        return { snakeHighScore: nextHigh, snakeMatches: nextMatches };
       });
+      setStats(updated);
     } catch (error) {
       console.error('Failed to update snake stats', error);
     }
@@ -177,13 +187,13 @@ const SnakeGame = () => {
       setSnake(newSnake);
 
       if (willEat) {
-        sound.playScore();
         scoreRef.current += 10;
         setScore(scoreRef.current);
         const nextFood = generateFood(newSnake);
         if (!nextFood) {
           gameOverRef.current?.(true);
         } else {
+          sound.playScore();
           foodRef.current = nextFood;
           setFood(nextFood);
         }
@@ -304,6 +314,7 @@ const SnakeGame = () => {
           {/* THE BOARD (supports swipe & keyboard) */}
           <div
             onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
               swipeStartRef.current = { x: e.clientX, y: e.clientY };
             }}
             onPointerUp={(e) => {
@@ -314,6 +325,9 @@ const SnakeGame = () => {
               if (Math.hypot(dx, dy) < 20) return;
               if (Math.abs(dx) > Math.abs(dy)) handleDirChange(dx > 0 ? 1 : -1, 0);
               else handleDirChange(0, dy > 0 ? 1 : -1);
+            }}
+            onPointerCancel={() => {
+              swipeStartRef.current = null;
             }}
             style={{ 
               width: '100%', maxWidth: '520px', aspectRatio: '1/1', background: 'rgba(0,0,0,0.6)', 
@@ -343,7 +357,9 @@ const SnakeGame = () => {
 
             {isGameOver && (
               <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>
-                <h2 style={{ color: '#ff4444', margin: '0 0 15px 0', fontSize: 'clamp(2rem, 8vw, 3.5rem)', textShadow: '0 0 30px rgba(255,0,0,0.6)' }}>GAME OVER</h2>
+                <h2 style={{ color: isBoardCleared ? '#00ff88' : '#ff4444', margin: '0 0 15px 0', fontSize: 'clamp(2rem, 8vw, 3.5rem)', textShadow: isBoardCleared ? '0 0 30px rgba(0,255,136,0.5)' : '0 0 30px rgba(255,0,0,0.6)' }}>
+                  {isBoardCleared ? 'BOARD CLEARED!' : 'GAME OVER'}
+                </h2>
                 <p style={{ color: 'white', fontSize: '1.3rem', margin: 0 }}>Final Score: <span style={{color: '#00af3a', fontWeight: 'bold'}}>{score}</span></p>
               </div>
             )}

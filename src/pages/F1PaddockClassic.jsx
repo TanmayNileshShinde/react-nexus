@@ -18,6 +18,7 @@ import {
   F1_DRIVERS,
   getDailyDriver,
   getLocalDateKey,
+  normalizeSearchText,
   compareDrivers,
   generateShareGrid,
 } from '../utils/f1PaddockData';
@@ -33,6 +34,7 @@ const F1PaddockClassic = () => {
   const { sound } = useSound();
 
   const [mode, setMode] = useState('daily');
+  const [dailyDateKey, setDailyDateKey] = useState(() => getLocalDateKey());
   const [secretDriver, setSecretDriver] = useState(() => getDailyDriver());
   const [guesses, setGuesses] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,8 +73,22 @@ const F1PaddockClassic = () => {
   const dropdownRef = useRef(null);
 
   useEffect(() => {
+    const syncDay = () => {
+      const today = getLocalDateKey();
+      setDailyDateKey((prev) => (prev === today ? prev : today));
+    };
+    window.addEventListener('focus', syncDay);
+    document.addEventListener('visibilitychange', syncDay);
+    return () => {
+      window.removeEventListener('focus', syncDay);
+      document.removeEventListener('visibilitychange', syncDay);
+    };
+  }, []);
+
+  useEffect(() => {
     if (mode === 'daily') {
-      const todayKey = `nexus_f1_classic_daily_${getLocalDateKey()}`;
+      setSecretDriver(getDailyDriver());
+      const todayKey = `nexus_f1_classic_daily_${dailyDateKey}`;
       const savedDaily = localStorage.getItem(todayKey);
       if (savedDaily) {
         try {
@@ -80,12 +96,16 @@ const F1PaddockClassic = () => {
           setGuesses(parsed.guesses || []);
           setIsWon(parsed.isWon || false);
           setIsGameOver(parsed.isGameOver || false);
+          return;
         } catch {
           // ignore corrupted storage
         }
       }
+      setGuesses([]);
+      setIsWon(false);
+      setIsGameOver(false);
     }
-  }, [mode]);
+  }, [mode, dailyDateKey]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -109,7 +129,7 @@ const F1PaddockClassic = () => {
   }, []);
 
   const availableDrivers = useMemo(() => {
-    const query = searchQuery.toLowerCase().trim();
+    const query = normalizeSearchText(searchQuery);
     if (!query) return [];
 
     return F1_DRIVERS.filter((driver) => {
@@ -117,17 +137,17 @@ const F1PaddockClassic = () => {
       if (hasGuessed) return false;
 
       return (
-        driver.name.toLowerCase().includes(query) ||
-        driver.code.toLowerCase().includes(query) ||
-        driver.currentTeam.toLowerCase().includes(query) ||
-        driver.nationality.toLowerCase().includes(query)
+        normalizeSearchText(driver.name).includes(query) ||
+        normalizeSearchText(driver.code).includes(query) ||
+        normalizeSearchText(driver.currentTeam).includes(query) ||
+        normalizeSearchText(driver.nationality).includes(query)
       );
     }).slice(0, 6);
   }, [searchQuery, guesses]);
 
   const saveDailyState = (currentGuesses, won, over) => {
     if (mode === 'daily') {
-      const todayKey = `nexus_f1_classic_daily_${getLocalDateKey()}`;
+      const todayKey = `nexus_f1_classic_daily_${dailyDateKey}`;
       try {
         localStorage.setItem(
           todayKey,

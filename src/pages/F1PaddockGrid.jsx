@@ -23,6 +23,7 @@ import {
   validateDriverForCell,
   generateGridShareText,
   getLocalDateKey,
+  normalizeSearchText,
 } from '../utils/f1PaddockData';
 import { useSound } from '../context/SoundContext';
 import '../styles/paddockdle.css';
@@ -33,6 +34,7 @@ const F1PaddockGrid = () => {
   const { sound } = useSound();
 
   const [mode, setMode] = useState('daily');
+  const [dailyDateKey, setDailyDateKey] = useState(() => getLocalDateKey());
   const [activeGrid, setActiveGrid] = useState(() => getDailyGrid());
   const [solvedCells, setSolvedCells] = useState({});
   const [guessesLeft, setGuessesLeft] = useState(MAX_GUESSES);
@@ -91,8 +93,22 @@ const F1PaddockGrid = () => {
   });
 
   useEffect(() => {
+    const syncDay = () => {
+      const today = getLocalDateKey();
+      setDailyDateKey((prev) => (prev === today ? prev : today));
+    };
+    window.addEventListener('focus', syncDay);
+    document.addEventListener('visibilitychange', syncDay);
+    return () => {
+      window.removeEventListener('focus', syncDay);
+      document.removeEventListener('visibilitychange', syncDay);
+    };
+  }, []);
+
+  useEffect(() => {
     if (mode === 'daily') {
-      const todayKey = `nexus_f1_grid_daily_${getLocalDateKey()}`;
+      setActiveGrid(getDailyGrid());
+      const todayKey = `nexus_f1_grid_daily_${dailyDateKey}`;
       const savedDaily = localStorage.getItem(todayKey);
       if (savedDaily) {
         try {
@@ -101,12 +117,17 @@ const F1PaddockGrid = () => {
           setGuessesLeft(parsed.guessesLeft ?? MAX_GUESSES);
           setUsedDriverIds(new Set(parsed.usedDriverIds || []));
           setIsGameOver(parsed.isGameOver || false);
+          return;
         } catch {
           // ignore
         }
       }
+      setSolvedCells({});
+      setGuessesLeft(MAX_GUESSES);
+      setUsedDriverIds(new Set());
+      setIsGameOver(false);
     }
-  }, [mode]);
+  }, [mode, dailyDateKey]);
 
   useEffect(() => {
     if (selectedCell && searchInputRef.current) {
@@ -117,15 +138,15 @@ const F1PaddockGrid = () => {
   }, [selectedCell]);
 
   const filteredDrivers = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = normalizeSearchText(searchQuery);
     return F1_DRIVERS.filter((d) => {
       if (usedDriverIds.has(d.id)) return false;
       if (!q) return true;
       return (
-        d.name.toLowerCase().includes(q) ||
-        d.code.toLowerCase().includes(q) ||
-        d.currentTeam.toLowerCase().includes(q) ||
-        d.nationality.toLowerCase().includes(q)
+        normalizeSearchText(d.name).includes(q) ||
+        normalizeSearchText(d.code).includes(q) ||
+        normalizeSearchText(d.currentTeam).includes(q) ||
+        normalizeSearchText(d.nationality).includes(q)
       );
     });
   }, [searchQuery, usedDriverIds]);
@@ -146,6 +167,13 @@ const F1PaddockGrid = () => {
 
   const handleSelectDriver = (driver) => {
     if (!selectedCell || isGameOver || isSubmittingRef.current) return;
+    if (mode === 'daily') {
+      const currentDay = getLocalDateKey();
+      if (currentDay !== dailyDateKey) {
+        setDailyDateKey(currentDay);
+        return;
+      }
+    }
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     const { r, c } = selectedCell;
@@ -181,7 +209,7 @@ const F1PaddockGrid = () => {
       }
 
       if (mode === 'daily') {
-        const todayKey = `nexus_f1_grid_daily_${getLocalDateKey()}`;
+        const todayKey = `nexus_f1_grid_daily_${dailyDateKey}`;
         try {
           localStorage.setItem(
             todayKey,
@@ -218,7 +246,7 @@ const F1PaddockGrid = () => {
       }
 
       if (mode === 'daily') {
-        const todayKey = `nexus_f1_grid_daily_${getLocalDateKey()}`;
+        const todayKey = `nexus_f1_grid_daily_${dailyDateKey}`;
         try {
           localStorage.setItem(
             todayKey,

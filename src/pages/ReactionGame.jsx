@@ -11,8 +11,7 @@ import {
   doc,
   setDoc,
   getDoc,
-  updateDoc,
-  increment,
+  runTransaction,
   collection,
   query,
   orderBy,
@@ -131,12 +130,24 @@ export default function ReactionGame() {
     const xpAwarded = time < 200 ? 100 : time < 300 ? 50 : 10;
     const userRef = doc(db, 'users', user.uid);
     try {
-      if (!bestTime || time < bestTime) {
-        setBestTime(time);
-        await updateDoc(userRef, { best_reaction: time, total_xp: increment(xpAwarded) });
-      } else {
-        await updateDoc(userRef, { total_xp: increment(xpAwarded) });
-      }
+      const nextBest = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const existing = snap.exists() ? snap.data() : {};
+        const prevBest = existing.best_reaction;
+        const updatedBest = prevBest && prevBest > 0 ? Math.min(prevBest, time) : time;
+        tx.set(
+          userRef,
+          {
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            best_reaction: updatedBest,
+            total_xp: (existing.total_xp || 0) + xpAwarded,
+          },
+          { merge: true }
+        );
+        return updatedBest;
+      });
+      setBestTime(nextBest);
     } catch (error) {
       console.error('Failed to update reaction score', error);
     }
@@ -367,10 +378,8 @@ export default function ReactionGame() {
       </div>
 
       <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
-        <Link to="/" style={{ flex: 1 }}>
-          <button className={styles.button} style={{ width: '100%' }}>
-            <Home size={16} strokeWidth={1.75} />
-          </button>
+        <Link to="/" className={styles.button} style={{ flex: 1, textDecoration: 'none' }}>
+          <Home size={16} strokeWidth={1.75} />
         </Link>
         <button type="button" className={styles.button} onClick={fetchLeaderboard} style={{ flex: 1 }}>
           {view === 'game' ? <Trophy size={16} strokeWidth={1.75} /> : <ArrowLeft size={16} strokeWidth={1.75} />}
