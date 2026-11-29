@@ -8,7 +8,7 @@ import styles from '../styles/Game.module.css';
 
 // firebase
 import { db } from '../firebase';
-import { doc, setDoc, getDoc, updateDoc, increment, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, runTransaction, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 
 const ChessGame = () => {
@@ -102,7 +102,10 @@ const ChessGame = () => {
   // --- 4. GAME LOGIC ---
   const makeMove = (move) => {
     try {
-      const gameCopy = new Chess(game.fen());
+      const gameCopy = new Chess();
+      const pgn = game.pgn();
+      if (pgn) gameCopy.loadPgn(pgn);
+      else gameCopy.load(game.fen());
       const result = gameCopy.move(move);
       if (result) {
         setGame(gameCopy);
@@ -123,20 +126,28 @@ const ChessGame = () => {
   const updateStats = async (isWin) => {
     if (!user) return;
     const userRef = doc(db, "users", user.uid);
-    
-    setStats(prev => ({
-      ...prev,
-      chessWins: isWin ? prev.chessWins + 1 : prev.chessWins,
-      chessLosses: !isWin ? prev.chessLosses + 1 : prev.chessLosses,
-      chessMatches: prev.chessMatches + 1
-    }));
 
     try {
-      await updateDoc(userRef, {
-        chessMatches: increment(1),
-        chessWins: isWin ? increment(1) : increment(0),
-        chessLosses: !isWin ? increment(1) : increment(0)
+      const updated = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const existing = snap.exists() ? snap.data() : {};
+        const nextMatches = (existing.chessMatches || 0) + 1;
+        const nextWins = (existing.chessWins || 0) + (isWin ? 1 : 0);
+        const nextLosses = (existing.chessLosses || 0) + (!isWin ? 1 : 0);
+        tx.set(
+          userRef,
+          {
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            chessMatches: nextMatches,
+            chessWins: nextWins,
+            chessLosses: nextLosses,
+          },
+          { merge: true }
+        );
+        return { chessMatches: nextMatches, chessWins: nextWins, chessLosses: nextLosses };
       });
+      setStats(updated);
     } catch (error) {
       console.error('Failed to update chess stats', error);
     }

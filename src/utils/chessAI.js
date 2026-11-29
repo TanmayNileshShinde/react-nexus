@@ -21,9 +21,9 @@ const CENTER_BONUS = [
   [0, 0, 0, 0, 0, 0, 0, 0],
 ];
 
-function evaluateBoard(chess) {
+function evaluateBoard(chess, remainingDepth = 0) {
   if (chess.isCheckmate()) {
-    return chess.turn() === 'w' ? -99999 : 99999;
+    return chess.turn() === 'w' ? -99999 - remainingDepth : 99999 + remainingDepth;
   }
   if (chess.isDraw()) {
     return 0;
@@ -54,7 +54,7 @@ function orderMoves(moves) {
 
 function minimax(chess, depth, alpha, beta, isMaximizing) {
   if (depth === 0 || chess.isGameOver()) {
-    return evaluateBoard(chess);
+    return evaluateBoard(chess, depth);
   }
 
   const moves = orderMoves(chess.moves({ verbose: true }));

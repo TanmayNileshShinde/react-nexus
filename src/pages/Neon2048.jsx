@@ -16,8 +16,7 @@ import {
   doc,
   setDoc,
   getDoc,
-  updateDoc,
-  increment,
+  runTransaction,
   collection,
   query,
   orderBy,
@@ -182,22 +181,30 @@ export default function Neon2048() {
       emitFeedback('foul');
       if (!user) return;
       const userRef = doc(db, 'users', user.uid);
-      const isNewHighScore = finalScore > (stats.neon2048HighScore || 0);
-      setStats((prev) => ({
-        ...prev,
-        neon2048HighScore: isNewHighScore ? finalScore : (prev.neon2048HighScore || 0),
-        neon2048Matches: (prev.neon2048Matches || 0) + 1,
-      }));
       try {
-        await updateDoc(userRef, {
-          neon2048Matches: increment(1),
-          ...(isNewHighScore && { neon2048HighScore: finalScore }),
+        const updated = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(userRef);
+          const existing = snap.exists() ? snap.data() : {};
+          const nextHigh = Math.max(existing.neon2048HighScore || 0, finalScore);
+          const nextMatches = (existing.neon2048Matches || 0) + 1;
+          tx.set(
+            userRef,
+            {
+              displayName: user.displayName,
+              photoURL: user.photoURL,
+              neon2048HighScore: nextHigh,
+              neon2048Matches: nextMatches,
+            },
+            { merge: true }
+          );
+          return { neon2048HighScore: nextHigh, neon2048Matches: nextMatches };
         });
+        setStats(updated);
       } catch (error) {
         console.error('Failed to update Neon2048 stats', error);
       }
     },
-    [user, stats.neon2048HighScore]
+    [user]
   );
 
   const move = useCallback(

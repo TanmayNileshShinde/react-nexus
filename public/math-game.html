@@ -295,20 +295,24 @@
                 $scope.options = Array.from(opts).sort(() => Math.random() - 0.5);
             };
 
-            $scope.checkAnswer = async (ans) => {
+            $scope.checkAnswer = (ans) => {
                 if ($scope.view !== 'game' || $scope.timer <= 0) return;
 
+                let newHighScore = null;
                 if (ans === $scope.question.ans) {
                     $scope.score += 10;
                     $scope.timer += 2;
                     if ($scope.user && $scope.score > ($scope.user.math_score || 0)) {
                         $scope.user.math_score = $scope.score;
-                        try {
-                            await updateDoc(doc(db, "users", $scope.user.uid), { math_score: $scope.score });
-                        } catch (e) { console.error(e); }
+                        newHighScore = $scope.score;
                     }
                 }
                 $scope.nextQuestion();
+
+                if (newHighScore !== null && $scope.user) {
+                    updateDoc(doc(db, "users", $scope.user.uid), { math_score: newHighScore })
+                        .catch((e) => console.error(e));
+                }
             };
 
             $scope.toggleView = async () => {

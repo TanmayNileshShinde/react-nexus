@@ -5,7 +5,7 @@ import { ArrowLeft, RefreshCw, Trophy, Terminal } from 'lucide-react';
 
 // firebase
 import { db } from '../firebase';
-import { doc, setDoc, getDoc, updateDoc, increment, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, runTransaction, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 
 const codeSnippets = [
@@ -181,19 +181,26 @@ const TypingMaster = () => {
     if (!user) return;
 
     const userRef = doc(db, "users", user.uid);
-    const isNewHighScore = finalWpm > (stats.typingWPM || 0);
-
-    setStats(prev => ({
-      ...prev,
-      typingWPM: isNewHighScore ? finalWpm : (prev.typingWPM || 0),
-      typingMatches: (prev.typingMatches || 0) + 1
-    }));
 
     try {
-      await updateDoc(userRef, {
-        typingMatches: increment(1),
-        ...(isNewHighScore && { typingWPM: finalWpm })
+      const updated = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const existing = snap.exists() ? snap.data() : {};
+        const nextWpm = Math.max(existing.typingWPM || 0, finalWpm);
+        const nextMatches = (existing.typingMatches || 0) + 1;
+        tx.set(
+          userRef,
+          {
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            typingWPM: nextWpm,
+            typingMatches: nextMatches,
+          },
+          { merge: true }
+        );
+        return { typingWPM: nextWpm, typingMatches: nextMatches };
       });
+      setStats(updated);
     } catch (error) {
       console.error('Failed to update typing stats', error);
     }

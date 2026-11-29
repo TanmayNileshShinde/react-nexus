@@ -7,7 +7,7 @@ import sound from '../utils/audioFX';
 
 // firebase
 import { db } from '../firebase';
-import { doc, setDoc, getDoc, updateDoc, increment, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, runTransaction, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 
 const calculateWinner = (squares) => {
@@ -21,8 +21,8 @@ const calculateWinner = (squares) => {
 
 const minimax = (tempBoard, depth, isMaximizing) => {
   const res = calculateWinner(tempBoard);
-  if (res === 'O') return 10;
-  if (res === 'X') return -10;
+  if (res === 'O') return 10 - depth;
+  if (res === 'X') return depth - 10;
   if (tempBoard.every(s => s !== null)) return 0;
 
   if (isMaximizing) {
@@ -201,24 +201,31 @@ const TicTacToe = () => {
     if (!user) return;
     const userRef = doc(db, "users", user.uid);
 
-    const prev = statsRef.current;
-    const newWins = isWin ? (prev.wins || 0) + 1 : (prev.wins || 0);
-    const newLosses = (!isWin && !isDrawGame) ? (prev.losses || 0) + 1 : (prev.losses || 0);
-    const newMatches = (prev.matches || 0) + 1;
-    const totalDecisiveGames = newWins + newLosses;
-    const newRate = totalDecisiveGames === 0 ? 0 : Number(((newWins / totalDecisiveGames) * 100).toFixed(1));
-
-    const nextStats = { wins: newWins, losses: newLosses, matches: newMatches, winRate: newRate };
-    statsRef.current = nextStats;
-    setStats(nextStats);
-
     try {
-      await updateDoc(userRef, {
-        matches: increment(1),
-        wins: isWin ? increment(1) : increment(0),
-        losses: (!isWin && !isDrawGame) ? increment(1) : increment(0),
-        winRate: newRate
+      const nextStats = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const existing = snap.exists() ? snap.data() : {};
+        const newWins = (existing.wins || 0) + (isWin ? 1 : 0);
+        const newLosses = (existing.losses || 0) + (!isWin && !isDrawGame ? 1 : 0);
+        const newMatches = (existing.matches || 0) + 1;
+        const totalDecisiveGames = newWins + newLosses;
+        const newRate = totalDecisiveGames === 0 ? 0 : Number(((newWins / totalDecisiveGames) * 100).toFixed(1));
+        tx.set(
+          userRef,
+          {
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            wins: newWins,
+            losses: newLosses,
+            matches: newMatches,
+            winRate: newRate,
+          },
+          { merge: true }
+        );
+        return { wins: newWins, losses: newLosses, matches: newMatches, winRate: newRate };
       });
+      statsRef.current = nextStats;
+      setStats(nextStats);
     } catch (error) {
       console.error('Failed to update TicTacToe stats', error);
     }
@@ -277,7 +284,7 @@ const TicTacToe = () => {
   return (
     <div className="glass-panel" style={{ 
       width: '100%', maxWidth: '450px', minHeight: '600px', 
-      padding: '30px', position: 'relative', overflow: 'hidden',
+      padding: 'clamp(16px, 4vw, 30px)', position: 'relative', overflow: 'hidden', boxSizing: 'border-box',
       display: 'flex', flexDirection: 'column', margin: '40px auto'
     }}>
       

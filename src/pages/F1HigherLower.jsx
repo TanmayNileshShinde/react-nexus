@@ -5,7 +5,7 @@ import sound from '../utils/audioFX';
 
 // firebase
 import { db } from '../firebase';
-import { doc, setDoc, getDoc, updateDoc, increment, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, runTransaction, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 
 // driver data
@@ -55,6 +55,7 @@ const F1HigherLower = () => {
   const [isGameOver, setIsGameOver] = useState(false);
   const [revealMode, setRevealMode] = useState(false);
   const revealTimeoutRef = useRef(null);
+  const gameOverRef = useRef(null);
 
   useEffect(() => () => {
     if (revealTimeoutRef.current) {
@@ -121,21 +122,36 @@ const F1HigherLower = () => {
     setRevealMode(false);
   };
 
-  const gameOver = async () => {
+  const gameOver = async (finalScore) => {
     sound.playGameOver();
     setIsGameOver(true);
     if (!user) return;
 
     const userRef = doc(db, "users", user.uid);
-    const isNewHighScore = score > stats.f1HighScore;
-    
-    setStats(prev => ({ ...prev, f1HighScore: isNewHighScore ? score : prev.f1HighScore, f1Matches: prev.f1Matches + 1 }));
     try {
-      await updateDoc(userRef, { f1Matches: increment(1), ...(isNewHighScore && { f1HighScore: score }) });
+      const updated = await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        const existing = snap.exists() ? snap.data() : {};
+        const nextHighScore = Math.max(existing.f1HighScore || 0, finalScore);
+        const nextMatches = (existing.f1Matches || 0) + 1;
+        tx.set(
+          userRef,
+          {
+            displayName: user.displayName,
+            photoURL: user.photoURL,
+            f1HighScore: nextHighScore,
+            f1Matches: nextMatches,
+          },
+          { merge: true }
+        );
+        return { f1HighScore: nextHighScore, f1Matches: nextMatches };
+      });
+      setStats(updated);
     } catch (error) {
       console.error('Failed to update F1 stats', error);
     }
   };
+  gameOverRef.current = gameOver;
 
   const handleGuess = (guessType) => {
     if (revealMode || isGameOver) return;
@@ -149,6 +165,7 @@ const F1HigherLower = () => {
     if (guessType === 'higher' && isHigher) isCorrect = true;
     if (guessType === 'lower' && isLower) isCorrect = true;
 
+    const currentScoreSnapshot = score;
     revealTimeoutRef.current = setTimeout(() => {
       revealTimeoutRef.current = null;
       if (isCorrect) {
@@ -158,7 +175,7 @@ const F1HigherLower = () => {
         setNextDriver(getRandomDriver(nextDriver));
         setRevealMode(false);
       } else {
-        gameOver();
+        gameOverRef.current?.(currentScoreSnapshot);
       }
     }, 1500); 
   };
