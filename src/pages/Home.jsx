@@ -27,6 +27,8 @@ const GAMES = [
     group: 'strategy',
     badge: 'Strategy · AI & PvP',
     players: '1-2 Players',
+    input: 'Pointer / Touch',
+    engine: 'Minimax AI',
     desc: 'Unbeatable Minimax engine paired with instant local 2-player matches.',
     path: '/game',
     icon: Gamepad2,
@@ -38,6 +40,8 @@ const GAMES = [
     group: 'strategy',
     badge: 'Strategy · AI & PvP',
     players: '1-2 Players',
+    input: 'Drag & Click',
+    engine: 'Alpha-Beta',
     desc: 'Alpha-beta Minimax AI opponent, local 2-player matches, and cloud leaderboards.',
     path: '/chess',
     icon: Crown,
@@ -49,6 +53,8 @@ const GAMES = [
     group: 'arcade',
     badge: 'Arcade · Gesture',
     players: 'Solo',
+    input: 'Swipe / Arrows',
+    engine: 'Spring Physics',
     desc: 'Swipe-and-merge sliding number puzzle with physical spring momentum.',
     path: '/2048',
     icon: Grid,
@@ -60,6 +66,8 @@ const GAMES = [
     group: 'arcade',
     badge: 'Arcade · Survival',
     players: 'Solo',
+    input: 'WASD / Swipe',
+    engine: '60fps Grid',
     desc: 'High-speed grid survival with continuous score multipliers.',
     path: '/snake',
     icon: Activity,
@@ -71,6 +79,8 @@ const GAMES = [
     group: 'arcade',
     badge: 'Arcade · Speed',
     players: 'Solo',
+    input: 'Keyboard',
+    engine: 'Live WPM',
     desc: 'Real-time code typing benchmark with live WPM and accuracy readouts.',
     path: '/type',
     icon: Keyboard,
@@ -82,6 +92,8 @@ const GAMES = [
     group: 'arcade',
     badge: 'Reflex · Zero-Latency',
     players: 'Solo',
+    input: 'Pointer-Down',
+    engine: 'High-Res Timer',
     desc: 'F1 lights-out reflex timer measured on pointer-down without click delay.',
     path: '/reaction',
     icon: Zap,
@@ -93,6 +105,8 @@ const GAMES = [
     group: 'f1',
     badge: 'Formula 1 · Pairs',
     players: 'Solo',
+    input: 'Pointer / Touch',
+    engine: '3D Flip Deck',
     desc: 'Physical 3D flip deck matching Formula 1 drivers against a move budget.',
     path: '/memory',
     icon: LayoutGrid,
@@ -104,6 +118,8 @@ const GAMES = [
     group: 'f1',
     badge: 'Formula 1 · Stats',
     players: 'Solo',
+    input: 'Pointer / Touch',
+    engine: 'Career Stats',
     desc: 'Higher-or-lower career points, pole positions, and championship records.',
     path: '/f1',
     icon: Flag,
@@ -115,6 +131,8 @@ const GAMES = [
     group: 'f1',
     badge: 'Formula 1 · Wordle',
     players: 'Daily',
+    input: 'Search / Type',
+    engine: 'Daily Seed',
     desc: 'Daily mystery driver deduction with telemetry attribute clues.',
     path: '/paddockdle',
     icon: Flame,
@@ -126,6 +144,8 @@ const GAMES = [
     group: 'f1',
     badge: 'Formula 1 · Matrix',
     players: 'Daily',
+    input: '3x3 Matrix',
+    engine: 'Constructor DB',
     desc: '3x3 Formula 1 Immaculate Grid matching constructors and records.',
     path: '/paddockdle-grid',
     icon: Grid,
@@ -137,6 +157,8 @@ const GAMES = [
     group: 'f1',
     badge: 'Formula 1 · Timeline',
     players: 'Daily',
+    input: 'Search / Type',
+    engine: 'Seat Timeline',
     desc: 'Chronological seat-by-seat progression clues to identify the driver.',
     path: '/paddockdle-career',
     icon: Trophy,
@@ -148,6 +170,8 @@ const GAMES = [
     group: 'strategy',
     badge: 'Speed Math · Timed',
     players: 'Solo',
+    input: 'Numpad / Keys',
+    engine: 'Timed Blitz',
     desc: 'Rapid mental arithmetic rounds tuned for quick keyboard entry.',
     path: '/math-game.html',
     external: true,
@@ -155,6 +179,43 @@ const GAMES = [
     color: '#fb7185',
   },
 ];
+
+function GameSchematic({ group, color }) {
+  if (group === 'f1') {
+    return (
+      <svg width="110" height="64" viewBox="0 0 110 64" fill="none" aria-hidden="true">
+        <path d="M12 46 C22 14, 52 10, 68 24 C84 38, 96 18, 98 14" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="12" cy="46" r="4" fill="#ecc846" />
+        <circle cx="68" cy="24" r="3.5" fill="#94b5c4" />
+        <circle cx="98" cy="14" r="4" fill={color} />
+        <path d="M8 54 H102" stroke="rgba(229,228,222,0.22)" strokeDasharray="3 3" />
+      </svg>
+    );
+  }
+  if (group === 'strategy') {
+    return (
+      <svg width="110" height="64" viewBox="0 0 110 64" fill="none" aria-hidden="true">
+        <rect x="23" y="6" width="64" height="52" rx="4" stroke="rgba(229,228,222,0.35)" strokeWidth="1.5" />
+        <line x1="44" y1="6" x2="44" y2="58" stroke="rgba(229,228,222,0.25)" />
+        <line x1="66" y1="6" x2="66" y2="58" stroke="rgba(229,228,222,0.25)" />
+        <line x1="23" y1="23" x2="87" y2="23" stroke="rgba(229,228,222,0.25)" />
+        <line x1="23" y1="41" x2="87" y2="41" stroke="rgba(229,228,222,0.25)" />
+        <path d="M29 11 L38 19 M38 11 L29 19" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="55" cy="32" r="5" stroke="#ecc846" strokeWidth="2.2" />
+        <path d="M72 45 L81 53 M81 45 L72 53" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="110" height="64" viewBox="0 0 110 64" fill="none" aria-hidden="true">
+      <rect x="14" y="10" width="22" height="20" rx="3" stroke={color} strokeWidth="1.8" />
+      <rect x="44" y="10" width="22" height="20" rx="3" stroke="rgba(229,228,222,0.3)" strokeWidth="1.5" />
+      <rect x="74" y="10" width="22" height="20" rx="3" fill="rgba(236,200,70,0.2)" stroke="#ecc846" strokeWidth="1.8" />
+      <rect x="14" y="36" width="22" height="20" rx="3" stroke="rgba(229,228,222,0.3)" strokeWidth="1.5" />
+      <rect x="44" y="36" width="52" height="20" rx="3" fill="rgba(148,181,196,0.18)" stroke="#94b5c4" strokeWidth="1.8" />
+    </svg>
+  );
+}
 
 const SEGMENTS = [
   { id: 'all', label: 'All Titles' },
@@ -340,6 +401,7 @@ export default function Home() {
 
       {/* Section 01: Featured Charcoal Hero */}
       <section className="adhoc-dark-band adhoc-hero adhoc-reg-frame">
+        <div className="adhoc-hero-art" aria-hidden="true" />
         <span className="adhoc-reg-tick tl">-</span>
         <span className="adhoc-reg-tick tr">-</span>
         <span className="adhoc-reg-tick bl">-</span>
@@ -384,9 +446,15 @@ export default function Home() {
               transition={SPRING_DEFAULT}
               className="adhoc-hero-card"
             >
-              <div className="adhoc-hero-card-label">Featured Cabinet · 01</div>
-              <h2 className="adhoc-hero-card-title">{activeGame.title}</h2>
-              <p className="adhoc-hero-pitch" style={{ marginBottom: 20 }}>
+              <div className="adhoc-hero-card-label">Featured Cabinet · {String(safeIndex + 1).padStart(2, '0')}</div>
+              <div className="adhoc-blueprint-box" style={{ marginBottom: 16 }}>
+                <div>
+                  <h2 className="adhoc-hero-card-title" style={{ marginBottom: 4 }}>{activeGame.title}</h2>
+                  <span className="adhoc-stat-chip">{activeGame.engine}</span>
+                </div>
+                <GameSchematic group={activeGame.group} color={activeGame.color} />
+              </div>
+              <p className="adhoc-hero-pitch" style={{ marginBottom: 18 }}>
                 {activeGame.desc}
               </p>
               <FlipCta
@@ -429,14 +497,28 @@ export default function Home() {
             <div className="adhoc-spec-panel">
               <div>
                 <div className="adhoc-hero-card-label">Telemetry Specs</div>
-                <div className="adhoc-chip-row">
-                  <span className="adhoc-stat-chip">{activeGame.group}</span>
-                  <span className="adhoc-stat-chip">{activeGame.players}</span>
+                <div className="adhoc-spec-list">
+                  <div className="adhoc-spec-row">
+                    <span className="adhoc-spec-key">Genre</span>
+                    <span className="adhoc-spec-val" style={{ textTransform: 'uppercase' }}>{activeGame.group}</span>
+                  </div>
+                  <div className="adhoc-spec-row">
+                    <span className="adhoc-spec-key">Players</span>
+                    <span className="adhoc-spec-val">{activeGame.players}</span>
+                  </div>
+                  <div className="adhoc-spec-row">
+                    <span className="adhoc-spec-key">Input</span>
+                    <span className="adhoc-spec-val">{activeGame.input}</span>
+                  </div>
+                  <div className="adhoc-spec-row" style={{ borderBottom: 0 }}>
+                    <span className="adhoc-spec-key">Engine</span>
+                    <span className="adhoc-spec-val">{activeGame.engine}</span>
+                  </div>
                 </div>
               </div>
-              <p className="adhoc-hero-pitch" style={{ fontSize: '0.8rem' }}>
-                {activeGame.badge}
-              </p>
+              <div className="adhoc-chip-row">
+                <span className="adhoc-stat-chip">{activeGame.badge}</span>
+              </div>
             </div>
 
             <motion.div
@@ -449,8 +531,11 @@ export default function Home() {
               <span className="adhoc-reg-tick tl">-</span>
               <span className="adhoc-reg-tick tr">-</span>
 
-              <div className="adhoc-spotlight-icon" style={{ borderColor: `${activeGame.color}55` }}>
-                <ActiveIcon size={26} strokeWidth={1.8} color={activeGame.color} />
+              <div className="adhoc-blueprint-box">
+                <div className="adhoc-spotlight-icon" style={{ borderColor: `${activeGame.color}55` }}>
+                  <ActiveIcon size={26} strokeWidth={1.8} color={activeGame.color} />
+                </div>
+                <GameSchematic group={activeGame.group} color={activeGame.color} />
               </div>
 
               <div>
@@ -473,8 +558,14 @@ export default function Home() {
             <div className="adhoc-spec-panel">
               <div>
                 <div className="adhoc-hero-card-label">Quick Switch</div>
-                <div style={{ fontSize: '1.8rem', fontFamily: 'var(--font-display)', fontWeight: 900 }}>
+                <div style={{ fontSize: '2rem', fontFamily: 'var(--font-display)', fontWeight: 900, lineHeight: 1 }}>
                   {String(safeIndex + 1).padStart(2, '0')} / {String(visibleGames.length).padStart(2, '0')}
+                </div>
+                <div style={{ marginTop: 12, fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
+                  UP NEXT:{' '}
+                  <strong style={{ color: 'var(--ink-light)' }}>
+                    {visibleGames[(safeIndex + 1) % visibleGames.length]?.title}
+                  </strong>
                 </div>
               </div>
 
@@ -536,46 +627,94 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Section 04: Warm Paper Draggable Stats Deck */}
+      {/* Section 04: Warm Paper Sprue Statement + Collectible Stat Deck */}
       <section id="specs" className="adhoc-paper-band adhoc-deck-section">
         <div className="adhoc-inner">
-          <div className="adhoc-section-head">
-            <div className="adhoc-section-title-wrap">
-              <span className="adhoc-index-badge">04</span>
-              <h2 className="adhoc-section-h2">Built For Browser Speed</h2>
-            </div>
-            <span className="adhoc-hero-kicker" style={{ color: '#5f5d57' }}>
-              Drag cards · Tactile Deck
-            </span>
+          <div className="adhoc-sprue-panel">
+            <h2 className="adhoc-sprue-statement">
+              WE MAKE HANDCRAFTED BROWSER GAMES FOR PLAYERS OF TASTE.
+            </h2>
+            <p className="adhoc-dir-desc" style={{ maxWidth: 520, margin: '0 auto' }}>
+              Every cabinet in React Nexus runs natively in your browser with deterministic physics,
+              zero-delay pointer input, and Web Audio synthesis.
+            </p>
           </div>
 
-          <div className="adhoc-deck-grid">
-            {STUDIO_STATS.map((stat) => (
-              <motion.div
-                key={stat.label}
-                drag
-                dragConstraints={{ top: -18, bottom: 18, left: -18, right: 18 }}
-                dragElastic={0.25}
-                whileHover={{ scale: 1.03, rotate: 0 }}
-                initial={{ rotate: stat.tilt }}
-                className="adhoc-stat-card"
-              >
-                <div className="adhoc-stat-card-inner">
-                  <div className="adhoc-stat-val tabular-nums">{stat.value}</div>
-                  <div className="adhoc-stat-lbl">{stat.label}</div>
-                </div>
-              </motion.div>
-            ))}
+          <div className="adhoc-deck-split">
+            <div>
+              <div className="adhoc-hero-meta">
+                <span className="adhoc-index-badge">04</span>
+                <span className="adhoc-hero-kicker" style={{ color: '#5f5d57' }}>
+                  Drag Cards · Tactile Deck
+                </span>
+              </div>
+              <h2 className="adhoc-section-h2" style={{ marginBottom: 16 }}>
+                BUILT FOR PURE BROWSER SPEED.
+              </h2>
+              <p className="adhoc-dir-desc" style={{ maxWidth: 420 }}>
+                From alpha-beta Chess and Minimax Tic-Tac-Toe to Formula 1 telemetry Wordles and
+                60fps Snake—grab a card or jump straight into any cabinet.
+              </p>
+            </div>
+
+            <div className="adhoc-blueprint-stack">
+              {STUDIO_STATS.map((stat, i) => (
+                <motion.div
+                  key={stat.label}
+                  drag
+                  dragConstraints={{ top: -18, bottom: 18, left: -18, right: 18 }}
+                  dragElastic={0.25}
+                  whileHover={{ scale: 1.04, rotate: 0, zIndex: 10 }}
+                  initial={{ rotate: stat.tilt }}
+                  className={`adhoc-stat-card ${i % 2 === 1 ? 'is-blue' : ''}`}
+                >
+                  <div className="adhoc-stat-card-inner">
+                    <div className="adhoc-stat-val tabular-nums">{stat.value}</div>
+                    <div className="adhoc-stat-lbl">{stat.label}</div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Footer: Textured Mustard Watermark */}
+      {/* Dark Showcase Band + Scrolling Marquee */}
+      <section className="adhoc-showcase-band">
+        <div className="adhoc-inner">
+          <div className="adhoc-hero-meta">
+            <span className="adhoc-index-badge">05</span>
+            <span className="adhoc-hand-note">we made an arcade!</span>
+          </div>
+          <p className="adhoc-hero-pitch" style={{ maxWidth: 520, marginBottom: 22 }}>
+            Ready to set a new personal record? Launch Chess Arena, test your F1 lights-out reflex,
+            or clear the daily PaddockDle grid.
+          </p>
+          <FlipCta label="Jump To Chess" hoverLabel="PLAY CHESS" to="/chess" />
+        </div>
+
+        <div className="adhoc-marquee-wrap" aria-hidden="true">
+          <div className="adhoc-marquee-track">
+            <span>- REACT NEXUS</span>
+            <strong>12 PLAYABLE CABINETS</strong>
+            <span>- ZERO LATENCY</span>
+            <strong>AI &amp; 2P MODES</strong>
+            <span>- F1 TELEMETRY</span>
+            <span>- REACT NEXUS</span>
+            <strong>12 PLAYABLE CABINETS</strong>
+            <span>- ZERO LATENCY</span>
+            <strong>AI &amp; 2P MODES</strong>
+            <span>- F1 TELEMETRY</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer: Textured Mustard with Embossed Sprue Watermark */}
       <footer className="adhoc-amber-band adhoc-footer">
         <div className="adhoc-inner">
-          <div className="adhoc-footer-watermark">REACT NEXUS</div>
+          <div className="adhoc-footer-sprue">REACT NEXUS</div>
           <div className="adhoc-footer-bottom">
-            <span>React Nexus · Spring Physics &amp; Web Audio SFX</span>
+            <span>© 2026 React Nexus · Spring Physics &amp; Web Audio SFX</span>
             <div style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
               <span>Press M to Mute</span>
               <button
