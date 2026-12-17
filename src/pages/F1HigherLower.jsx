@@ -351,12 +351,12 @@ const F1HigherLower = () => {
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '20px', marginTop: '10px', width: '100%', maxWidth: '750px' }}>
-            <button onClick={() => { if (revealTimeoutRef.current) { clearTimeout(revealTimeoutRef.current); revealTimeoutRef.current = null; } setRevealMode(false); setView('menu'); setIsGameOver(false); }} style={{ flex: 1, padding: '20px', background: 'rgba(255,255,255,0.05)', border: '2px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
-              <ArrowLeft size={24}/> MENU
+          <div style={{ display: 'flex', gap: '12px', marginTop: '12px', width: '100%', maxWidth: '750px' }}>
+            <button onClick={() => { if (revealTimeoutRef.current) { clearTimeout(revealTimeoutRef.current); revealTimeoutRef.current = null; } setRevealMode(false); setView('menu'); setIsGameOver(false); }} style={{ flex: 1, height: '44px', padding: '0 16px', background: '#33312e', border: '1px solid rgba(229,228,222,0.2)', color: '#e5e4de', borderRadius: '8px', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+              <ArrowLeft size={16}/> MENU
             </button>
-            <button onClick={resetGame} style={{ flex: 1, padding: '20px', background: 'rgba(255, 24, 1, 0.1)', border: '2px solid #ff1801', color: '#ff1801', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
-              <RefreshCw size={24}/> PLAY AGAIN
+            <button onClick={resetGame} style={{ flex: 1, height: '44px', padding: '0 16px', background: '#ecc846', border: '1px solid #d4b138', color: '#252422', borderRadius: '8px', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+              <RefreshCw size={16}/> PLAY AGAIN
             </button>
           </div>
         </div>

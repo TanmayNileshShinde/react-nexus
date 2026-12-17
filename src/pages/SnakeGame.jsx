@@ -373,12 +373,12 @@ const SnakeGame = () => {
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '14px', marginTop: '20px', width: '100%', maxWidth: '520px' }}>
-            <button onClick={() => { setView('menu'); setIsGameOver(false); }} style={{ flex: 1, padding: '20px', background: 'rgba(255,255,255,0.05)', border: '2px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
-              <ArrowLeft size={24}/> MENU
+          <div style={{ display: 'flex', gap: '12px', marginTop: '14px', width: '100%', maxWidth: '520px' }}>
+            <button onClick={() => { setView('menu'); setIsGameOver(false); }} style={{ flex: 1, height: '44px', padding: '0 16px', background: '#33312e', border: '1px solid rgba(229,228,222,0.2)', color: '#e5e4de', borderRadius: '8px', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+              <ArrowLeft size={16}/> MENU
             </button>
-            <button onClick={resetGame} style={{ flex: 1, padding: '20px', background: 'rgba(0, 175, 58, 0.1)', border: '2px solid #00af3a', color: '#00af3a', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
-              <RefreshCw size={24}/> RESTART
+            <button onClick={resetGame} style={{ flex: 1, height: '44px', padding: '0 16px', background: '#94b5c4', border: '1px solid #7ea1b2', color: '#252422', borderRadius: '8px', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+              <RefreshCw size={16}/> RESTART
             </button>
           </div>
         </div>
