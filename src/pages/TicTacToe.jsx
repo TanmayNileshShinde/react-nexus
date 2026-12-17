@@ -317,7 +317,7 @@ const TicTacToe = () => {
         <div className={styles.container} style={{ flex: 1 }}>
           
           {/* Top Bar with Difficulty and User Info */}
-          <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', minHeight: '40px' }}>
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: '38px' }}>
             {view === 'game_ai' && (
                <div style={{ display: 'flex', gap: '5px' }}>
                {['Easy', 'Hard'].map(l => (
@@ -342,7 +342,7 @@ const TicTacToe = () => {
             )}
           </div>
 
-          <div className={styles.status} style={{ color: winner ? '#00ff88' : isDraw ? '#ffcc00' : 'white', fontSize: '1.35rem', marginBottom: '12px' }}>
+          <div className={styles.status} style={{ color: winner ? '#34d399' : isDraw ? '#ecc846' : '#e5e4de', fontSize: '1.25rem', marginBottom: 0 }}>
             {winner ? `WINNER: ${winner}!` : isDraw ? "DRAW!" : `TURN: ${isXNext ? 'X' : 'O'}`}
           </div>
 
@@ -354,12 +354,12 @@ const TicTacToe = () => {
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: '15px', marginTop: '30px' }}>
-            <button className={styles.button} onClick={() => {setView('menu'); resetGame();}} style={{ flex: 1, background: 'rgba(255, 68, 68, 0.1)', border: '1px solid rgba(255, 68, 68, 0.3)' }}>
-              <ArrowLeft size={18}/> MENU
+          <div style={{ display: 'flex', gap: '12px', marginTop: '4px', width: '100%', maxWidth: '350px' }}>
+            <button className={styles.button} onClick={() => {setView('menu'); resetGame();}} style={{ flex: 1 }}>
+              <ArrowLeft size={16}/> MENU
             </button>
-            <button className={styles.button} onClick={resetGame} style={{ flex: 1, background: 'rgba(0, 243, 255, 0.1)', border: '1px solid rgba(0, 243, 255, 0.3)' }}>
-              <RefreshCw size={18}/> RESTART
+            <button className={styles.button} onClick={resetGame} style={{ flex: 1, background: '#94b5c4', color: '#252422', border: '1px solid #7ea1b2' }}>
+              <RefreshCw size={16}/> RESTART
             </button>
           </div>
         </div>
