@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { Gamepad2, ArrowLeft } from 'lucide-react';
@@ -20,6 +20,7 @@ import AudioController from './components/AudioController';
 import { emitFeedback } from './utils/fluidMotion';
 
 import './styles/App.css';
+import './styles/adhoc.css';
 
 const ROUTE_TITLES = {
   '/': 'Arcade Suite',
@@ -39,11 +40,17 @@ const ROUTE_TITLES = {
 
 function TopChromeBar() {
   const location = useLocation();
+  const isHome = location.pathname === '/';
   const isPaddockRoute =
     location.pathname.startsWith('/paddockdle') || location.pathname === '/f1-wordle';
-  if (isPaddockRoute) return null;
 
-  const isHome = location.pathname === '/';
+  useEffect(() => {
+    document.body.classList.toggle('adhoc-home-body', isHome);
+    return () => document.body.classList.remove('adhoc-home-body');
+  }, [isHome]);
+
+  if (isPaddockRoute || isHome) return null;
+
   const routeTitle = ROUTE_TITLES[location.pathname] || 'React Nexus';
 
   return (

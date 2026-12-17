@@ -1,22 +1,32 @@
 :root {
-  --bg-color: #0b0d12;
-  --bg-surface: rgba(20, 23, 31, 0.72);
-  --card-bg: rgba(24, 28, 38, 0.68);
-  --card-hover: rgba(34, 39, 52, 0.86);
-  --chrome-bg: rgba(16, 18, 25, 0.74);
-  --hairline: rgba(255, 255, 255, 0.1);
-  --hairline-top: rgba(255, 255, 255, 0.18);
-  --accent-sky: #38bdf8;
-  --neon-blue: #38bdf8;
+  --bg-color: #252422;
+  --bg-dark: #252422;
+  --surface-dark-elevated: #2d2c29;
+  --bg-paper: #e5e4de;
+  --bg-amber: #ecc846;
+  --accent-steel: #94b5c4;
+  --ink-dark: #252422;
+  --ink-light: #e5e4de;
+  --ink-muted: #8a877f;
+  --bg-surface: rgba(37, 36, 34, 0.88);
+  --card-bg: rgba(45, 44, 41, 0.86);
+  --card-hover: rgba(56, 54, 50, 0.94);
+  --chrome-bg: rgba(37, 36, 34, 0.92);
+  --hairline: rgba(229, 228, 222, 0.14);
+  --hairline-top: rgba(229, 228, 222, 0.22);
+  --accent-sky: #94b5c4;
+  --neon-blue: #94b5c4;
   --neon-purple: #a78bfa;
   --neon-green: #34d399;
-  --neon-gold: #fbbf24;
+  --neon-gold: #ecc846;
   --neon-coral: #f87171;
-  --text-main: #f5f7fa;
-  --text-muted: rgba(245, 247, 250, 0.72);
-  --text-dim: rgba(245, 247, 250, 0.48);
-  --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-main: #e5e4de;
+  --text-muted: rgba(229, 228, 222, 0.74);
+  --text-dim: rgba(229, 228, 222, 0.5);
+  --font-display: 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-system: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-hand: 'Caveat', cursive;
 }
 
 * {
@@ -35,13 +45,16 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg-color);
-  background-image: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(56, 189, 248, 0.08), transparent 65%);
   color: var(--text-main);
   font-family: var(--font-system);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   padding-top: 64px;
+}
+
+body.adhoc-home-body {
+  padding-top: 0;
 }
 
 #root {
@@ -51,6 +64,11 @@ body {
   flex-direction: column;
   align-items: center;
   padding: 20px 16px 36px;
+}
+
+body.adhoc-home-body #root {
+  min-height: 100vh;
+  padding: 0;
 }
 
 .tabular-nums {
