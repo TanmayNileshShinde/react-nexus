@@ -291,9 +291,9 @@ const TicTacToe = () => {
       {/* HEADER */}
       <div style={{ textAlign: 'center', marginBottom: '30px' }}>
         <h2 style={{ 
-          fontSize: '2rem', fontWeight: '800', margin: 0, 
-          background: 'linear-gradient(to right, #00f3ff, #bc13fe)', WebkitBackgroundClip: 'text', color: 'transparent',
-          textTransform: 'uppercase', letterSpacing: '2px'
+          fontSize: '2.4rem', fontWeight: '900', margin: 0, 
+          fontFamily: 'var(--font-display)', color: '#ecc846',
+          textTransform: 'uppercase', letterSpacing: '1.5px'
         }}>
           Tic Tac Toe Arena
         </h2>
@@ -302,9 +302,9 @@ const TicTacToe = () => {
       {/* VIEW: MAIN MENU */}
       {view === 'menu' && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <MenuCard icon={Bot} title="Vs AI (Ranked)" subtitle="Login to climb the global ranks" color="#bc13fe" onClick={() => setView('game_ai')} />
-          <MenuCard icon={Users} title="Vs Friend" subtitle="Local multiplayer classic" color="#00f3ff" onClick={() => setView('game_friend')} />
-          <MenuCard icon={Trophy} title="Leaderboard" subtitle="See who rules the Arena" color="#ffcc00" onClick={fetchLeaderboard} />
+          <MenuCard icon={Bot} title="Vs AI (Ranked)" subtitle="Login to climb the global ranks" color="#94b5c4" onClick={() => setView('game_ai')} />
+          <MenuCard icon={Users} title="Vs Friend" subtitle="Local multiplayer classic" color="#e5e4de" onClick={() => setView('game_friend')} />
+          <MenuCard icon={Trophy} title="Leaderboard" subtitle="See who rules the Arena" color="#ecc846" onClick={fetchLeaderboard} />
           
           <Link to="/" style={{ textAlign: 'center', marginTop: '30px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
             <ArrowLeft size={14}/> Back to Nexus
@@ -321,7 +321,7 @@ const TicTacToe = () => {
             {view === 'game_ai' && (
                <div style={{ display: 'flex', gap: '5px' }}>
                {['Easy', 'Hard'].map(l => (
-                 <button key={l} onClick={() => setDifficulty(l)} style={{ padding: '4px 12px', borderRadius: '15px', border: '1px solid rgba(255,255,255,0.2)', background: difficulty === l ? '#bc13fe' : 'transparent', color: 'white', fontSize: '0.7rem', cursor: 'pointer', transition: '0.3s' }}>{l}</button>
+                 <button key={l} onClick={() => setDifficulty(l)} style={{ padding: '4px 12px', borderRadius: '6px', border: '1px solid rgba(229,228,222,0.2)', background: difficulty === l ? '#ecc846' : 'transparent', color: difficulty === l ? '#252422' : '#e5e4de', fontWeight: difficulty === l ? '700' : '500', fontSize: '0.72rem', cursor: 'pointer', transition: '0.2s' }}>{l}</button>
                ))}
              </div>
             )}
@@ -337,7 +337,7 @@ const TicTacToe = () => {
                         <span style={{color: '#00ff88'}}>{stats.wins}W</span> - <span style={{color: '#ff4444'}}>{stats.losses || 0}L</span>
                     </div>
                   </div>
-                  <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #bc13fe' }} />
+                  <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #ecc846' }} />
                 </div>
             )}
             
@@ -352,7 +352,7 @@ const TicTacToe = () => {
             {winner ? `WINNER: ${winner}!` : isDraw ? "DRAW!" : `TURN: ${isXNext ? 'X' : 'O'}`}
           </div>
 
-          <div className={styles.board} style={{ boxShadow: '0 0 50px rgba(0, 243, 255, 0.1)' }}>
+          <div className={styles.board}>
             {board.map((val, idx) => (
               <div key={idx} className={`${styles.square} ${val === 'X' ? styles.x : val === 'O' ? styles.o : ''}`} onClick={() => handleUserClick(idx)}>
                 {val}
@@ -401,7 +401,7 @@ const TicTacToe = () => {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: '#00f3ff', fontWeight: 'bold' }}>{player.wins}W - {player.losses}L</div>
+                    <div style={{ color: '#94b5c4', fontWeight: 'bold' }}>{player.wins}W - {player.losses}L</div>
                     <div style={{ fontSize: '0.7rem', opacity: 0.7 }}>{player.winRate}% Rate</div>
                   </div>
                 </div>

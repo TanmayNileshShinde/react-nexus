@@ -75,20 +75,25 @@ body.adhoc-home-body #root {
   font-variant-numeric: tabular-nums;
 }
 
-/* Translucent Material Surfaces with Specular Top Edge */
+/* Tactile Cabinet Material Surfaces (AdHoc Studio Unified) */
 .glass-panel {
-  background: var(--card-bg);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid var(--hairline);
-  border-top-color: var(--hairline-top);
-  border-radius: 20px;
+  position: relative;
+  background: #2b2a28;
+  border: 1px solid rgba(229, 228, 222, 0.16);
+  border-top-color: rgba(229, 228, 222, 0.24);
+  border-radius: 12px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 20px 44px rgba(0, 0, 0, 0.36);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 54px rgba(0, 0, 0, 0.48);
 }
 
-/* Top Translucent App Bar with Scroll Edge Vibrancy */
+.glass-panel h1,
+.glass-panel h2 {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* Top AdHoc-Style Game Chrome Bar */
 .arcade-topbar {
   position: fixed;
   top: 0;
@@ -96,17 +101,17 @@ body.adhoc-home-body #root {
   right: 0;
   height: 56px;
   z-index: 9999;
-  background: var(--chrome-bg);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(37, 36, 34, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(236, 200, 70, 0.22);
 }
 
 .arcade-topbar-inner {
-  max-width: 1040px;
+  max-width: 1240px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -116,22 +121,29 @@ body.adhoc-home-body #root {
 .arcade-topbar-back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--text-main);
-  font-size: 0.85rem;
-  font-weight: 500;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--bg-amber);
+  border: 1px solid #d4b138;
+  color: var(--ink-dark);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
   touch-action: manipulation;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 2px 6px rgba(0, 0, 0, 0.25);
   transition: transform 90ms ease-out, background-color 150ms ease;
 }
 
 .arcade-topbar-back:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--accent-steel);
+  border-color: #7ea1b2;
 }
 
 .arcade-topbar-back:active {
@@ -149,9 +161,12 @@ body.adhoc-home-body #root {
 }
 
 .arcade-topbar-title {
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-light);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

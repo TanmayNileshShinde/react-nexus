@@ -207,9 +207,9 @@ const ChessGame = () => {
       {/* HEADER */}
       <div style={{ textAlign: 'center', marginBottom: '30px' }}>
         <h2 style={{ 
-          fontSize: '2rem', fontWeight: '800', margin: 0, 
-          background: 'linear-gradient(to right, #ffd700, #ff8c00)', WebkitBackgroundClip: 'text', color: 'transparent',
-          textTransform: 'uppercase', letterSpacing: '2px'
+          fontSize: '2.4rem', fontWeight: '900', margin: 0, 
+          fontFamily: 'var(--font-display)', color: '#ecc846',
+          textTransform: 'uppercase', letterSpacing: '1.5px'
         }}>
           Chess Arena
         </h2>
@@ -218,9 +218,9 @@ const ChessGame = () => {
       {/* VIEW: MENU */}
       {view === 'menu' && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <MenuCard icon={Bot} title="Vs AI (Ranked)" subtitle="Climb the global ranks" color="#ffd700" onClick={() => setView('game_ai')} />
-          <MenuCard icon={Users} title="Vs Friend" subtitle="Local multiplayer classic" color="#00f3ff" onClick={() => setView('game_friend')} />
-          <MenuCard icon={Trophy} title="Leaderboard" subtitle="See who rules the Arena" color="#bc13fe" onClick={fetchLeaderboard} />
+          <MenuCard icon={Bot} title="Vs AI (Ranked)" subtitle="Climb the global ranks" color="#ecc846" onClick={() => setView('game_ai')} />
+          <MenuCard icon={Users} title="Vs Friend" subtitle="Local multiplayer classic" color="#94b5c4" onClick={() => setView('game_friend')} />
+          <MenuCard icon={Trophy} title="Leaderboard" subtitle="See who rules the Arena" color="#e5e4de" onClick={fetchLeaderboard} />
           <Link to="/" style={{ textAlign: 'center', marginTop: '30px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
             <ArrowLeft size={14}/> Back to Nexus
           </Link>

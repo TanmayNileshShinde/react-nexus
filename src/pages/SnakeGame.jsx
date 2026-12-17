@@ -268,9 +268,9 @@ const SnakeGame = () => {
       {/* HEADER */}
       <div style={{ textAlign: 'center', marginBottom: '28px' }}>
         <h2 style={{ 
-          fontSize: 'clamp(1.75rem, 6vw, 3rem)', fontWeight: '800', margin: 0, 
-          background: 'linear-gradient(to right, #00af3a, #00f3ff)', WebkitBackgroundClip: 'text', color: 'transparent',
-          textTransform: 'uppercase', letterSpacing: '3px'
+          fontSize: 'clamp(2rem, 6vw, 3.2rem)', fontWeight: '900', margin: 0, 
+          fontFamily: 'var(--font-display)', color: '#ecc846',
+          textTransform: 'uppercase', letterSpacing: '2px'
         }}>
           Snake Arena
         </h2>
@@ -349,7 +349,7 @@ const SnakeGame = () => {
               <div key={index} style={{
                 position: 'absolute', width: `${100 / GRID_SIZE}%`, height: `${100 / GRID_SIZE}%`,
                 left: `${segment.x * (100 / GRID_SIZE)}%`, top: `${segment.y * (100 / GRID_SIZE)}%`,
-                background: index === 0 ? '#00f3ff' : '#00af3a', 
+                background: index === 0 ? '#ecc846' : '#94b5c4', 
                 borderRadius: index === 0 ? '8px' : '4px', border: '1px solid rgba(0,0,0,0.5)',
                 zIndex: index === 0 ? 3 : 2
               }} />
