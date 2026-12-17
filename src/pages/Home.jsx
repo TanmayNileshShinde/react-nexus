@@ -18,6 +18,12 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import AudioController from '../components/AudioController';
+import {
+  HeroCrewArt,
+  CharacterPortrait,
+  MechaCabinetCard,
+  ShowcaseLoungeArt,
+} from '../components/AdhocIllustrations';
 import { SPRING_DEFAULT, emitFeedback } from '../utils/fluidMotion';
 
 const GAMES = [
@@ -399,9 +405,10 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* Section 01: Featured Charcoal Hero */}
+      {/* Section 01: Featured Charcoal Hero with Overlapping Crew Art */}
       <section className="adhoc-dark-band adhoc-hero adhoc-reg-frame">
         <div className="adhoc-hero-art" aria-hidden="true" />
+        <HeroCrewArt />
         <span className="adhoc-reg-tick tl">-</span>
         <span className="adhoc-reg-tick tr">-</span>
         <span className="adhoc-reg-tick bl">-</span>
@@ -531,11 +538,10 @@ export default function Home() {
               <span className="adhoc-reg-tick tl">-</span>
               <span className="adhoc-reg-tick tr">-</span>
 
-              <div className="adhoc-blueprint-box">
-                <div className="adhoc-spotlight-icon" style={{ borderColor: `${activeGame.color}55` }}>
-                  <ActiveIcon size={26} strokeWidth={1.8} color={activeGame.color} />
-                </div>
-                <GameSchematic group={activeGame.group} color={activeGame.color} />
+              <div style={{ position: 'relative' }}>
+                <span className="adhoc-char-corner-chip left">{activeGame.engine}</span>
+                <span className="adhoc-char-corner-chip right">{activeGame.players}</span>
+                <CharacterPortrait group={activeGame.group} color={activeGame.color} />
               </div>
 
               <div>
@@ -657,31 +663,71 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="adhoc-blueprint-stack">
-              {STUDIO_STATS.map((stat, i) => (
-                <motion.div
-                  key={stat.label}
-                  drag
-                  dragConstraints={{ top: -18, bottom: 18, left: -18, right: 18 }}
-                  dragElastic={0.25}
-                  whileHover={{ scale: 1.04, rotate: 0, zIndex: 10 }}
-                  initial={{ rotate: stat.tilt }}
-                  className={`adhoc-stat-card ${i % 2 === 1 ? 'is-blue' : ''}`}
-                >
-                  <div className="adhoc-stat-card-inner">
-                    <div className="adhoc-stat-val tabular-nums">{stat.value}</div>
-                    <div className="adhoc-stat-lbl">{stat.label}</div>
-                  </div>
-                </motion.div>
-              ))}
+            <div className="adhoc-card-fan">
+              <motion.div
+                drag
+                dragConstraints={{ top: -24, bottom: 24, left: -24, right: 24 }}
+                whileHover={{ scale: 1.06, rotate: 0, zIndex: 25 }}
+                initial={{ rotate: -7 }}
+                style={{ zIndex: 1 }}
+                className="adhoc-fan-card is-blue"
+              >
+                <div className="adhoc-stat-card-inner" style={{ height: '100%' }}>
+                  <div className="adhoc-stat-lbl" style={{ marginTop: 0 }}>ARCADE SUITE</div>
+                  <div className="adhoc-stat-val tabular-nums" style={{ marginTop: 22 }}>12</div>
+                  <div className="adhoc-stat-lbl">PLAYABLE TITLES</div>
+                </div>
+              </motion.div>
+
+              <motion.div
+                drag
+                dragConstraints={{ top: -24, bottom: 24, left: -24, right: 24 }}
+                whileHover={{ scale: 1.06, rotate: 0, zIndex: 25 }}
+                initial={{ rotate: -1.5 }}
+                style={{ zIndex: 3 }}
+                className="adhoc-fan-card"
+              >
+                <MechaCabinetCard />
+              </motion.div>
+
+              <motion.div
+                drag
+                dragConstraints={{ top: -24, bottom: 24, left: -24, right: 24 }}
+                whileHover={{ scale: 1.06, rotate: 0, zIndex: 25 }}
+                initial={{ rotate: 5.5 }}
+                style={{ zIndex: 2 }}
+                className="adhoc-fan-card is-blue"
+              >
+                <div className="adhoc-stat-card-inner" style={{ height: '100%' }}>
+                  <div className="adhoc-stat-lbl" style={{ marginTop: 0 }}>INPUT LATENCY</div>
+                  <div className="adhoc-stat-val tabular-nums" style={{ marginTop: 22 }}>0ms</div>
+                  <div className="adhoc-stat-lbl">POINTER-DOWN</div>
+                </div>
+              </motion.div>
+
+              <motion.div
+                drag
+                dragConstraints={{ top: -24, bottom: 24, left: -24, right: 24 }}
+                whileHover={{ scale: 1.06, rotate: 0, zIndex: 25 }}
+                initial={{ rotate: 9 }}
+                style={{ zIndex: 1 }}
+                className="adhoc-fan-card"
+              >
+                <div className="adhoc-stat-card-inner" style={{ height: '100%' }}>
+                  <div className="adhoc-stat-lbl" style={{ marginTop: 0 }}>ARCHITECTURE</div>
+                  <div className="adhoc-stat-val tabular-nums" style={{ marginTop: 22 }}>100%</div>
+                  <div className="adhoc-stat-lbl">CLIENT-SIDE</div>
+                </div>
+              </motion.div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Dark Showcase Band + Scrolling Marquee */}
+      {/* Dark Showcase Band + Overlapping Scene & Scrolling Marquee */}
       <section className="adhoc-showcase-band">
-        <div className="adhoc-inner">
+        <ShowcaseLoungeArt />
+        <div className="adhoc-inner" style={{ position: 'relative', zIndex: 2 }}>
           <div className="adhoc-hero-meta">
             <span className="adhoc-index-badge">05</span>
             <span className="adhoc-hand-note">we made an arcade!</span>
