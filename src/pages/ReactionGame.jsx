@@ -212,7 +212,7 @@ export default function ReactionGame() {
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
         <div>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: 600, letterSpacing: '-0.02em', margin: 0, color: '#f5f7fa' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 900, letterSpacing: '0.02em', textTransform: 'uppercase', margin: 0, color: '#ecc846' }}>
             Reaction Test
           </h2>
           <div style={{ fontSize: '0.78rem', color: 'rgba(245,247,250,0.55)' }}>
@@ -225,14 +225,16 @@ export default function ReactionGame() {
             type="button"
             onClick={handleLogin}
             style={{
-              background: '#f5f7fa',
-              color: '#0b0d12',
+              background: '#ecc846',
+              color: '#252422',
               border: 'none',
               height: '32px',
               padding: '0 12px',
-              borderRadius: '10px',
-              fontSize: '0.8rem',
-              fontWeight: 600,
+              borderRadius: '6px',
+              fontSize: '0.76rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
             }}
           >
             Sign in
@@ -241,7 +243,7 @@ export default function ReactionGame() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', textAlign: 'right' }}>
             <div>
               <div style={{ fontSize: '0.82rem', fontWeight: 500, color: '#f5f7fa' }}>{user.displayName}</div>
-              <div className="tabular-nums" style={{ fontSize: '0.72rem', color: '#38bdf8' }}>
+              <div className="tabular-nums" style={{ fontSize: '0.72rem', color: '#94b5c4' }}>
                 Best {bestTime ? `${bestTime} ms` : '—'}
               </div>
             </div>

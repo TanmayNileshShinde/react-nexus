@@ -208,9 +208,9 @@ const F1HigherLower = () => {
       {/* HEADER */}
       <div style={{ textAlign: 'center', marginBottom: 'clamp(20px, 4vw, 40px)' }}>
         <h2 style={{ 
-          fontSize: 'clamp(1.75rem, 5vw, 3rem)', fontWeight: '800', margin: 0, 
-          background: 'linear-gradient(to right, #ff1801, #ff6a00)', WebkitBackgroundClip: 'text', color: 'transparent',
-          textTransform: 'uppercase', letterSpacing: '4px'
+          fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: '900', margin: 0, 
+          fontFamily: 'var(--font-display)', color: '#ecc846',
+          textTransform: 'uppercase', letterSpacing: '2px'
         }}>
           F1 Higher / Lower
         </h2>
@@ -218,8 +218,8 @@ const F1HigherLower = () => {
 
       {view === 'menu' && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '500px', margin: '0 auto', width: '100%' }}>
-          <MenuCard icon={Flag} title="Play Career Mode" subtitle="Ranked F1 Trivia" color="#ff1801" onClick={() => { setView('game'); resetGame(); }} />
-          <MenuCard icon={Trophy} title="Hall of Fame" subtitle="Top Paddock Scores" color="#ffd700" onClick={fetchLeaderboard} />
+          <MenuCard icon={Flag} title="Play Career Mode" subtitle="Ranked F1 Trivia" color="#94b5c4" onClick={() => { setView('game'); resetGame(); }} />
+          <MenuCard icon={Trophy} title="Hall of Fame" subtitle="Top Paddock Scores" color="#ecc846" onClick={fetchLeaderboard} />
           
           <Link to="/" style={{ textAlign: 'center', marginTop: '40px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
             <ArrowLeft size={16}/> Back to Nexus
@@ -232,12 +232,12 @@ const F1HigherLower = () => {
           
           {/* Top Bar (Score & User) */}
           <div style={{ width: '100%', maxWidth: '750px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#ff1801', textShadow: '0 0 15px rgba(255, 24, 1, 0.5)' }}>
+            <div style={{ fontSize: '1.8rem', fontFamily: 'var(--font-display)', fontWeight: 900, color: '#ecc846', letterSpacing: '0.04em' }}>
               STREAK: {score}
             </div>
             
             {!user ? (
-              <button onClick={handleLogin} style={{ background: 'white', color: '#0f172a', border: 'none', padding: '10px 20px', borderRadius: '25px', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer' }}>Login to Save</button>
+              <button onClick={handleLogin} style={{ background: '#ecc846', color: '#252422', border: 'none', padding: '10px 20px', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 'bold', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Login to Save</button>
             ) : (
               <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <div>

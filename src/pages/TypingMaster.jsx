@@ -235,9 +235,9 @@ const TypingMaster = () => {
       {/* HEADER */}
       <div style={{ textAlign: 'center', marginBottom: '28px' }}>
         <h2 style={{ 
-          fontSize: 'clamp(1.75rem, 6vw, 3rem)', fontWeight: '800', margin: 0, 
-          background: 'linear-gradient(to right, #00ff88, #00b8ff)', WebkitBackgroundClip: 'text', color: 'transparent',
-          textTransform: 'uppercase', letterSpacing: '3px'
+          fontSize: 'clamp(2rem, 6vw, 3.2rem)', fontWeight: '900', margin: 0, 
+          fontFamily: 'var(--font-display)', color: '#ecc846',
+          textTransform: 'uppercase', letterSpacing: '2px'
         }}>
           Terminal Typer
         </h2>
@@ -246,8 +246,8 @@ const TypingMaster = () => {
       {/* MENU VIEW */}
       {view === 'menu' && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '500px', margin: '0 auto', width: '100%' }}>
-          <MenuCard icon={Terminal} title="Start Hacking" subtitle="Code Speed Test" color="#00ff88" onClick={() => { setView('game'); resetGame(); }} />
-          <MenuCard icon={Trophy} title="Mainframe Rankings" subtitle="Highest WPM" color="#ffd700" onClick={fetchLeaderboard} />
+          <MenuCard icon={Terminal} title="Start Hacking" subtitle="Code Speed Test" color="#94b5c4" onClick={() => { setView('game'); resetGame(); }} />
+          <MenuCard icon={Trophy} title="Mainframe Rankings" subtitle="Highest WPM" color="#ecc846" onClick={fetchLeaderboard} />
           
           <Link to="/" style={{ textAlign: 'center', marginTop: '40px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
             <ArrowLeft size={16}/> Back to Nexus
@@ -261,23 +261,23 @@ const TypingMaster = () => {
           
           <div style={{ width: '100%', maxWidth: '700px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
             <div style={{ display: 'flex', gap: '20px' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#00ff88' }}>
+              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#94b5c4' }}>
                 WPM: {wpm}
               </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: accuracy === 100 ? '#00ff88' : '#ffd700' }}>
+              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: accuracy === 100 ? '#ecc846' : '#e5e4de' }}>
                 ACC: {accuracy}%
               </div>
             </div>
             
             {!user ? (
-              <button onClick={handleLogin} style={{ background: 'white', color: '#0f172a', border: 'none', padding: '10px 20px', borderRadius: '25px', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer' }}>Login to Save</button>
+              <button onClick={handleLogin} style={{ background: '#ecc846', color: '#252422', border: 'none', padding: '10px 20px', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 'bold', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Login to Save</button>
             ) : (
               <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <div>
-                  <div style={{ fontSize: '1rem', color: 'white', fontWeight: 'bold' }}>{user.displayName}</div>
-                  <div style={{ fontSize: '0.85rem', color: '#00b8ff' }}>Best: {stats.typingWPM} WPM</div>
+                  <div style={{ fontSize: '1rem', color: '#e5e4de', fontWeight: 'bold' }}>{user.displayName}</div>
+                  <div style={{ fontSize: '0.85rem', color: '#94b5c4' }}>Best: {stats.typingWPM} WPM</div>
                 </div>
-                <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 45, height: 45, borderRadius: '50%', border: '3px solid #00ff88' }} />
+                <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 45, height: 45, borderRadius: '50%', border: '2px solid #ecc846' }} />
               </div>
             )}
           </div>
@@ -286,9 +286,9 @@ const TypingMaster = () => {
           <div
             onClick={() => inputRef.current?.focus()}
             style={{ 
-              width: '100%', maxWidth: '700px', background: '#0d1117', 
-              border: `2px solid ${isFinished ? '#00ff88' : 'rgba(0, 255, 136, 0.3)'}`, borderRadius: '12px', 
-              padding: 'clamp(16px, 4vw, 40px)', position: 'relative', boxShadow: '0 0 40px rgba(0, 255, 136, 0.1)',
+              width: '100%', maxWidth: '700px', background: '#1d1c1a', 
+              border: `2px solid ${isFinished ? '#ecc846' : 'rgba(229, 228, 222, 0.22)'}`, borderRadius: '10px', 
+              padding: 'clamp(16px, 4vw, 40px)', position: 'relative', boxShadow: 'inset 0 2px 8px rgba(0, 0, 0, 0.5)',
               minHeight: '280px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', cursor: 'text', boxSizing: 'border-box'
             }}>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>

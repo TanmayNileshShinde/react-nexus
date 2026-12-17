@@ -87,10 +87,26 @@ body.adhoc-home-body #root {
     0 24px 54px rgba(0, 0, 0, 0.48);
 }
 
+.glass-panel::before,
+.glass-panel::after {
+  content: '-';
+  position: absolute;
+  top: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1;
+  color: rgba(229, 228, 222, 0.35);
+  pointer-events: none;
+  user-select: none;
+}
+
+.glass-panel::before { left: 12px; }
+.glass-panel::after { right: 12px; }
+
 .glass-panel h1,
 .glass-panel h2 {
   font-family: var(--font-display);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
 
 /* Top AdHoc-Style Game Chrome Bar */

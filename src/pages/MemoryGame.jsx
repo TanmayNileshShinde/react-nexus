@@ -242,11 +242,13 @@ export default function MemoryGame() {
       <div style={{ textAlign: 'center', marginBottom: '16px' }}>
         <h2
           style={{
-            fontSize: '1.75rem',
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
+            fontFamily: 'var(--font-display)',
+            fontSize: '2.2rem',
+            fontWeight: 900,
+            letterSpacing: '0.03em',
+            textTransform: 'uppercase',
             margin: 0,
-            color: '#f5f7fa',
+            color: '#ecc846',
           }}
         >
           F1 Memory

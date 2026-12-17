@@ -406,14 +406,14 @@ export default function Neon2048() {
               alignItems: 'center',
               gap: '16px',
               padding: '18px 20px',
-              borderRadius: '14px',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              background: 'rgba(56, 189, 248, 0.12)',
-              color: '#f5f7fa',
+              borderRadius: '8px',
+              border: '1px solid rgba(148, 181, 196, 0.45)',
+              background: 'rgba(148, 181, 196, 0.14)',
+              color: '#e5e4de',
               textAlign: 'left',
             }}
           >
-            <Grid size={22} strokeWidth={1.75} color="#38bdf8" />
+            <Grid size={22} strokeWidth={1.75} color="#94b5c4" />
             <div>
               <div style={{ fontSize: '1.05rem', fontWeight: 600 }}>Start Game</div>
               <div style={{ fontSize: '0.82rem', color: 'rgba(245,247,250,0.68)' }}>
@@ -439,7 +439,7 @@ export default function Neon2048() {
               textAlign: 'left',
             }}
           >
-            <Trophy size={22} strokeWidth={1.75} color="#fbbf24" />
+            <Trophy size={22} strokeWidth={1.75} color="#ecc846" />
             <div>
               <div style={{ fontSize: '1.05rem', fontWeight: 600 }}>Leaderboard</div>
               <div style={{ fontSize: '0.82rem', color: 'rgba(245,247,250,0.68)' }}>

@@ -1,12 +1,12 @@
 /* ========================================================
-   PADDOCKDLE F1 SUITE - MATTE GRAPHITE & CRIMSON UI
+   PADDOCKDLE F1 SUITE - ADHOC CHARCOAL, MUSTARD & STEEL UI
    ======================================================== */
 
 .paddock-page-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: #131315;
+  background: #252422;
 }
 
 .paddock-container {
@@ -18,8 +18,8 @@
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  color: #f4f4f5;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  color: #e5e4de;
+  font-family: var(--font-mono);
   user-select: none;
 }
 
@@ -31,8 +31,10 @@
   right: 0;
   height: 58px;
   z-index: 9999;
-  background: #141416;
-  border-bottom: 2px solid #e10600;
+  background: rgba(37, 36, 34, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1.5px solid rgba(236, 200, 70, 0.35);
 }
 
 .paddock-topbar-inner {
