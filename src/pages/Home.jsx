@@ -405,9 +405,8 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* Section 01: Featured Charcoal Hero with Overlapping Crew Art */}
+      {/* Section 01: Full-Bleed AdHoc-Style Hero (Unobstructed Crew Art on Right, Copy on Left) */}
       <section className="adhoc-dark-band adhoc-hero adhoc-reg-frame">
-        <div className="adhoc-hero-art" aria-hidden="true" />
         <HeroCrewArt />
         <span className="adhoc-reg-tick tl">-</span>
         <span className="adhoc-reg-tick tr">-</span>
@@ -415,62 +414,44 @@ export default function Home() {
         <span className="adhoc-reg-tick br">-</span>
 
         <div className="adhoc-inner">
-          <div className="adhoc-hero-grid">
-            <div>
-              <div className="adhoc-hero-meta">
-                <span className="adhoc-index-badge">01</span>
-                <span className="adhoc-hero-kicker">Interactive Arcade Suite · Edition 2026</span>
-              </div>
-
-              <h1 className="adhoc-display-h1">
-                PLAY HARD.
-                <br />
-                <span>ZERO LATENCY.</span>
-              </h1>
-
-              <div className="adhoc-hero-subrow">
-                <p className="adhoc-hero-pitch">
-                  Twelve tactile browser games built with deterministic logic, pointer-down reflexes,
-                  Web Audio SFX, and cloud leaderboard sync.
-                </p>
-                <span className="adhoc-hand-note">no quarters needed!</span>
-              </div>
-
-              <div className="adhoc-mode-strip">
-                <span>12 GAMES</span>
-                <span className="adhoc-mode-sep">/</span>
-                <span>AI &amp; 2P MODES</span>
-                <span className="adhoc-mode-sep">/</span>
-                <span>F1 TELEMETRY</span>
-                <span className="adhoc-mode-sep">/</span>
-                <span>CLOUD SCORES</span>
-              </div>
+          <div className="adhoc-hero-content">
+            <div className="adhoc-hero-meta">
+              <span className="adhoc-index-badge">01</span>
+              <span className="adhoc-hero-kicker">Interactive Arcade Suite · Edition 2026</span>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={SPRING_DEFAULT}
-              className="adhoc-hero-card"
-            >
-              <div className="adhoc-hero-card-label">Featured Cabinet · {String(safeIndex + 1).padStart(2, '0')}</div>
-              <div className="adhoc-blueprint-box" style={{ marginBottom: 16 }}>
-                <div>
-                  <h2 className="adhoc-hero-card-title" style={{ marginBottom: 4 }}>{activeGame.title}</h2>
-                  <span className="adhoc-stat-chip">{activeGame.engine}</span>
-                </div>
-                <GameSchematic group={activeGame.group} color={activeGame.color} />
-              </div>
-              <p className="adhoc-hero-pitch" style={{ marginBottom: 18 }}>
-                {activeGame.desc}
+            <h1 className="adhoc-display-h1">
+              PLAY HARD.
+              <br />
+              <span>ZERO LATENCY.</span>
+            </h1>
+
+            <div className="adhoc-hero-subrow">
+              <p className="adhoc-hero-pitch">
+                Twelve tactile browser games built with deterministic logic, pointer-down reflexes,
+                Web Audio SFX, and cloud leaderboard sync.
               </p>
+              <span className="adhoc-hand-note">no quarters needed!</span>
+            </div>
+
+            <div style={{ marginTop: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14 }}>
               <FlipCta
-                label="Play Featured"
+                label={`Play ${activeGame.title}`}
                 hoverLabel="INSERT COIN"
                 to={activeGame.path}
                 external={activeGame.external}
               />
-            </motion.div>
+            </div>
+
+            <div className="adhoc-mode-strip">
+              <span>12 GAMES</span>
+              <span className="adhoc-mode-sep">/</span>
+              <span>AI &amp; 2P MODES</span>
+              <span className="adhoc-mode-sep">/</span>
+              <span>F1 TELEMETRY</span>
+              <span className="adhoc-mode-sep">/</span>
+              <span>CLOUD SCORES</span>
+            </div>
           </div>
         </div>
       </section>

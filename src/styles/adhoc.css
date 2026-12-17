@@ -351,31 +351,45 @@
   transform: scale(0.95);
 }
 
-/* Section 01: Hero Stage with Full-Bleed Overlapping Character Crew */
+/* Section 01: Hero Stage with Full-Bleed Overlapping Crew Artwork */
 .adhoc-hero {
-  padding: 56px 0 64px;
+  position: relative;
+  padding: 72px 0 84px;
+  min-height: 540px;
+  display: flex;
+  align-items: flex-end;
   border-bottom: 1px solid rgba(229, 228, 222, 0.12);
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 70% 60% at 62% 38%, rgba(236, 200, 70, 0.14), transparent 65%),
-    radial-gradient(ellipse 55% 55% at 22% 75%, rgba(148, 181, 196, 0.12), transparent 65%),
-    var(--bg-dark);
+  background-color: #252422;
 }
 
-.adhoc-hero-crew-svg {
+.adhoc-hero-art-wrap {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: min(860px, 76vw);
-  height: auto;
+  inset: 0;
   pointer-events: none;
-  opacity: 0.9;
   z-index: 0;
 }
 
-.adhoc-hero-grid {
+.adhoc-hero-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  display: block;
+}
+
+.adhoc-hero-art-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #252422 0%, rgba(37, 36, 34, 0.92) 34%, rgba(37, 36, 34, 0.28) 65%, transparent 100%),
+    linear-gradient(180deg, rgba(37, 36, 34, 0.35) 0%, transparent 25%, transparent 78%, #252422 100%);
+}
+
+.adhoc-hero-content {
   position: relative;
   z-index: 2;
+  max-width: 590px;
 }
 
 .adhoc-hero-art {
@@ -780,29 +794,36 @@
 .adhoc-char-stage {
   position: relative;
   border-radius: 8px;
-  border: 1px solid rgba(229, 228, 222, 0.16);
+  border: 1px solid rgba(229, 228, 222, 0.18);
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 12px 8px;
-  min-height: 185px;
+  height: 210px;
+  background: #1d1c1a;
 }
 
-.adhoc-char-svg {
-  width: 190px;
-  height: 155px;
+.adhoc-char-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
 }
 
+.adhoc-char-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 19, 18, 0.35) 0%, transparent 40%, rgba(20, 19, 18, 0.9) 100%);
+  pointer-events: none;
+}
+
 .adhoc-char-caption {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--bg-amber);
-  margin-top: 2px;
+  z-index: 2;
 }
 
 .adhoc-char-corner-chip {
@@ -873,22 +894,38 @@
 
 .adhoc-showcase-band {
   position: relative;
-  padding: 72px 0 0;
+  padding: 96px 0 0;
+  min-height: 410px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   background: #1e1d1b;
   color: var(--ink-light);
   border-top: 1px solid rgba(229, 228, 222, 0.12);
   overflow: hidden;
 }
 
-.adhoc-showcase-art {
+.adhoc-showcase-art-wrap {
   position: absolute;
-  right: 0;
-  bottom: 40px;
-  width: min(620px, 65vw);
-  height: auto;
+  inset: 0;
   pointer-events: none;
-  opacity: 0.92;
   z-index: 0;
+}
+
+.adhoc-showcase-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  display: block;
+}
+
+.adhoc-showcase-art-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #1e1d1b 0%, rgba(30, 29, 27, 0.9) 36%, rgba(30, 29, 27, 0.2) 70%, transparent 100%),
+    linear-gradient(180deg, rgba(30, 29, 27, 0.4) 0%, transparent 25%, rgba(30, 29, 27, 0.85) 100%);
 }
 
 .adhoc-blueprint-stack {
