@@ -199,13 +199,13 @@ const ChessGame = () => {
 
   return (
     <div className="glass-panel" style={{ 
-      width: '100%', maxWidth: '450px', minHeight: '600px', 
-      padding: '30px', position: 'relative', overflow: 'hidden',
-      display: 'flex', flexDirection: 'column', margin: '40px auto'
+      width: '100%', maxWidth: '540px',
+      padding: 'clamp(18px, 3.5vw, 28px)', position: 'relative', overflow: 'hidden',
+      display: 'flex', flexDirection: 'column', margin: '16px auto'
     }}>
       
       {/* HEADER */}
-      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
         <h2 style={{ 
           fontSize: '2.4rem', fontWeight: '900', margin: 0, 
           fontFamily: 'var(--font-display)', color: '#ecc846',

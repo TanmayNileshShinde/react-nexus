@@ -201,10 +201,9 @@ export default function ReactionGame() {
       className="glass-panel"
       style={{
         width: '100%',
-        maxWidth: '500px',
-        minHeight: '560px',
-        padding: '24px',
-        margin: '0 auto',
+        maxWidth: '540px',
+        padding: 'clamp(18px, 3.5vw, 28px)',
+        margin: '16px auto',
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',

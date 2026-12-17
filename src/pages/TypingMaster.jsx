@@ -228,12 +228,12 @@ const TypingMaster = () => {
 
   return (
     <div className="glass-panel" style={{ 
-      width: '100%', maxWidth: '800px', minHeight: 'min(760px, calc(100vh - 110px))', 
-      padding: 'clamp(16px, 4vw, 40px)', margin: '20px auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
+      width: '100%', maxWidth: '760px',
+      padding: 'clamp(16px, 3.5vw, 28px)', margin: '14px auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
     }}>
       
       {/* HEADER */}
-      <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
         <h2 style={{ 
           fontSize: 'clamp(2rem, 6vw, 3.2rem)', fontWeight: '900', margin: 0, 
           fontFamily: 'var(--font-display)', color: '#ecc846',

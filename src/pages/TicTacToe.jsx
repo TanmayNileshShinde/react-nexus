@@ -283,13 +283,13 @@ const TicTacToe = () => {
 
   return (
     <div className="glass-panel" style={{ 
-      width: '100%', maxWidth: '450px', minHeight: '600px', 
-      padding: 'clamp(16px, 4vw, 30px)', position: 'relative', overflow: 'hidden', boxSizing: 'border-box',
-      display: 'flex', flexDirection: 'column', margin: '40px auto'
+      width: '100%', maxWidth: '520px',
+      padding: 'clamp(18px, 3.5vw, 28px)', position: 'relative', overflow: 'hidden', boxSizing: 'border-box',
+      display: 'flex', flexDirection: 'column', margin: '16px auto'
     }}>
       
       {/* HEADER */}
-      <div style={{ textAlign: 'center', marginBottom: '30px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
         <h2 style={{ 
           fontSize: '2.4rem', fontWeight: '900', margin: 0, 
           fontFamily: 'var(--font-display)', color: '#ecc846',
@@ -342,7 +342,7 @@ const TicTacToe = () => {
             )}
           </div>
 
-          <div className={styles.status} style={{ color: winner ? '#00ff88' : isDraw ? '#ffcc00' : 'white', fontSize: '1.5rem', marginBottom: '30px' }}>
+          <div className={styles.status} style={{ color: winner ? '#00ff88' : isDraw ? '#ffcc00' : 'white', fontSize: '1.35rem', marginBottom: '12px' }}>
             {winner ? `WINNER: ${winner}!` : isDraw ? "DRAW!" : `TURN: ${isXNext ? 'X' : 'O'}`}
           </div>
 
