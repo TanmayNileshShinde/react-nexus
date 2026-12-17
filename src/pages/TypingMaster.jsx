@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Trophy, Terminal } from 'lucide-react';
+import { Trophy, Terminal } from 'lucide-react';
+import { GameShell, GameMenuCard, GameBackLink, GameActionBar, GameLeaderboard } from '../components/GameShell';
 
 
 // firebase
@@ -206,191 +207,112 @@ const TypingMaster = () => {
     }
   };
 
-  // ui components
-  const MenuCard = ({ icon: Icon, title, subtitle, onClick, color }) => (
-    <div onClick={onClick} className="glass-panel" style={{ 
-      cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '20px', padding: '30px', 
-      border: `1px solid ${color}`, background: `linear-gradient(145deg, rgba(255,255,255,0.03) 0%, ${color}10 100%)`,
-      transition: 'all 0.3s ease', boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1)', marginBottom: '20px'
-    }}
-    onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = `0 10px 40px ${color}30`; }}
-    onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.1)'; }}
-    >
-      <div style={{ background: `${color}20`, padding: '20px', borderRadius: '12px' }}>
-        <Icon size={40} color={color}/>
-      </div>
-      <div style={{ textAlign: 'left' }}>
-        <h3 style={{ margin: '0 0 5px 0', fontSize: '1.5rem', fontWeight: '700', color: 'white' }}>{title}</h3>
-        <p style={{ margin: 0, fontSize: '1rem', opacity: 0.6, color: 'white' }}>{subtitle}</p>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="glass-panel" style={{ 
-      width: '100%', maxWidth: '760px',
-      padding: 'clamp(16px, 3.5vw, 28px)', margin: '14px auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
-    }}>
-      
-      {/* HEADER */}
-      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-        <h2 style={{ 
-          fontSize: 'clamp(2rem, 6vw, 3.2rem)', fontWeight: '900', margin: 0, 
-          fontFamily: 'var(--font-display)', color: '#ecc846',
-          textTransform: 'uppercase', letterSpacing: '2px'
-        }}>
-          Terminal Typer
-        </h2>
-      </div>
-
-      {/* MENU VIEW */}
+    <GameShell
+      index="05"
+      size="lg"
+      title="Terminal Typer"
+      subtitle="Real-Time Code Benchmark"
+      rightSlot={
+        user ? (
+          <div className="gs-stat-chip" style={{ color: '#94b5c4' }}>
+            Best: {stats.typingWPM || 0} WPM
+          </div>
+        ) : null
+      }
+    >
       {view === 'menu' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '500px', margin: '0 auto', width: '100%' }}>
-          <MenuCard icon={Terminal} title="Start Hacking" subtitle="Code Speed Test" color="#94b5c4" onClick={() => { setView('game'); resetGame(); }} />
-          <MenuCard icon={Trophy} title="Mainframe Rankings" subtitle="Highest WPM" color="#ecc846" onClick={fetchLeaderboard} />
-          
-          <Link to="/" style={{ textAlign: 'center', marginTop: '40px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <ArrowLeft size={16}/> Back to Nexus
-          </Link>
+        <div className="gs-menu-stack">
+          <GameMenuCard icon={Terminal} title="Start Hacking" subtitle="Code Speed Test" accent="#94b5c4" onClick={() => { setView('game'); resetGame(); }} />
+          <GameMenuCard icon={Trophy} title="Mainframe Rankings" subtitle="Highest WPM" accent="#ecc846" onClick={fetchLeaderboard} />
+          <GameBackLink />
         </div>
       )}
 
-      {/* GAME VIEW */}
       {view === 'game' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          
-          <div style={{ width: '100%', maxWidth: '700px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
-            <div style={{ display: 'flex', gap: '20px' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#94b5c4' }}>
-                WPM: {wpm}
-              </div>
-              <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: accuracy === 100 ? '#ecc846' : '#e5e4de' }}>
-                ACC: {accuracy}%
-              </div>
-            </div>
-            
-            {user && (
-              <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                <div>
-                  <div style={{ fontSize: '1rem', color: '#e5e4de', fontWeight: 'bold' }}>{user.displayName}</div>
-                  <div style={{ fontSize: '0.85rem', color: '#94b5c4' }}>Best: {stats.typingWPM} WPM</div>
-                </div>
-                <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 45, height: 45, borderRadius: '50%', border: '2px solid #ecc846' }} />
-              </div>
-            )}
+        <>
+          <div className="gs-stat-row">
+            <div className="gs-stat-chip" style={{ color: '#94b5c4' }}>WPM: {wpm}</div>
+            <div className="gs-stat-chip" style={{ color: accuracy === 100 ? '#ecc846' : '#e5e4de' }}>ACC: {accuracy}%</div>
           </div>
 
-          {/* THE TERMINAL BOARD */}
           <div
             onClick={() => inputRef.current?.focus()}
-            style={{ 
-              width: '100%', maxWidth: '700px', background: '#1d1c1a', 
-              border: `2px solid ${isFinished ? '#ecc846' : 'rgba(229, 228, 222, 0.22)'}`, borderRadius: '10px', 
-              padding: 'clamp(16px, 4vw, 40px)', position: 'relative', boxShadow: 'inset 0 2px 8px rgba(0, 0, 0, 0.5)',
-              minHeight: '280px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', cursor: 'text', boxSizing: 'border-box'
-            }}>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-               <div style={{width: 12, height: 12, borderRadius: '50%', background: '#ff5f56'}}></div>
-               <div style={{width: 12, height: 12, borderRadius: '50%', background: '#ffbd2e'}}></div>
-               <div style={{width: 12, height: 12, borderRadius: '50%', background: '#27c93f'}}></div>
+            style={{
+              width: '100%',
+              background: '#1d1c1a',
+              border: `1.5px solid ${isFinished ? '#ecc846' : 'rgba(229, 228, 222, 0.18)'}`,
+              borderRadius: '10px',
+              padding: '24px',
+              position: 'relative',
+              minHeight: '220px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              cursor: 'text',
+              boxSizing: 'border-box',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#ef4444' }} />
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#ecc846' }} />
+              <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#34d399' }} />
             </div>
 
-            {/* Displaying the text character by character */}
-            <div style={{ fontSize: 'clamp(0.95rem, 3.2vw, 1.5rem)', fontFamily: 'monospace', lineHeight: '1.6', color: '#8b949e', whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: 'left', width: '100%' }}>
+            <div style={{ fontSize: 'clamp(0.95rem, 2.5vw, 1.25rem)', fontFamily: 'var(--font-mono)', lineHeight: '1.6', color: '#8a877f', whiteSpace: 'pre-wrap', wordBreak: 'break-word', textAlign: 'left', width: '100%' }}>
               {snippet.split('').map((char, idx) => {
-                let color = '#8b949e'; // default gray
+                let color = '#8a877f';
                 let background = 'transparent';
-                
                 if (idx < userInput.length) {
                   const isCorrect = char === userInput[idx];
-                  color = isCorrect ? '#00ff88' : '#ff4444';
-                  background = isCorrect ? 'transparent' : 'rgba(255, 68, 68, 0.2)';
+                  color = isCorrect ? '#34d399' : '#ef4444';
+                  background = isCorrect ? 'transparent' : 'rgba(239, 68, 68, 0.2)';
                 }
-                
-                const isCursor = idx === userInput.length && !isFinished;
-
+                const isCurrent = idx === userInput.length && !isFinished;
                 return (
-                  <span key={idx} style={{ 
-                    color, 
-                    background,
-                    borderBottom: isCursor ? '3px solid #00ff88' : 'none',
-                  }}>
-                    {isCursor && char === '\n' ? '↵\n' : char}
+                  <span key={idx} style={{ color, background, borderBottom: isCurrent ? '2px solid #ecc846' : 'none' }}>
+                    {char}
                   </span>
                 );
               })}
             </div>
 
-            {/* Hidden Input field to capture typing on desktop & mobile */}
-            <textarea 
+            <textarea
               ref={inputRef}
               value={userInput}
-              onChange={handleTyping}
-              onKeyDown={(e) => {
-                if (e.key === 'Tab') {
-                  e.preventDefault();
-                }
-              }}
+              onChange={handleInput}
               disabled={isFinished}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              style={{ position: 'absolute', opacity: 0, top: 0, left: 0, height: '10px', width: '10px', pointerEvents: 'none' }}
               autoFocus
+              style={{ position: 'absolute', opacity: 0, top: 0, left: 0, width: '100%', height: '100%', cursor: 'text', resize: 'none' }}
             />
 
             {isFinished && (
-              <div style={{ marginTop: '40px', padding: '20px', background: 'rgba(0, 255, 136, 0.1)', borderRadius: '8px', width: '100%', textAlign: 'center', border: '1px solid rgba(0, 255, 136, 0.3)' }}>
-                <h3 style={{ margin: '0 0 10px 0', color: '#00ff88', fontSize: '1.8rem' }}>HACK COMPLETE</h3>
-                <p style={{ margin: 0, color: 'white', fontSize: '1.2rem' }}>Speed: <strong>{wpm} WPM</strong> | Accuracy: <strong>{accuracy}%</strong></p>
+              <div style={{ marginTop: '20px', width: '100%', textAlign: 'center', borderTop: '1px solid rgba(229, 228, 222, 0.12)', paddingTop: '14px' }}>
+                <div style={{ color: '#ecc846', fontWeight: 700, fontSize: '1.1rem' }}>COMPILE SUCCESSFUL! {wpm} WPM</div>
               </div>
             )}
           </div>
 
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '20px', marginTop: '40px', width: '100%', maxWidth: '700px' }}>
-            <button onClick={() => { setView('menu'); setIsFinished(false); }} style={{ flex: 1, padding: '20px', background: 'rgba(255,255,255,0.05)', border: '2px solid rgba(255,255,255,0.1)', color: 'white', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
-              <ArrowLeft size={24}/> MENU
-            </button>
-            <button onClick={resetGame} style={{ flex: 1, padding: '20px', background: 'rgba(0, 255, 136, 0.1)', border: '2px solid #00ff88', color: '#00ff88', borderRadius: '12px', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px' }}>
-              <RefreshCw size={24}/> NEXT SCRIPT
-            </button>
-          </div>
-        </div>
+          <GameActionBar onMenu={() => setView('menu')} onRestart={resetGame} restartLabel="Next Snippet" restartVariant="amber" />
+        </>
       )}
 
-      {/* LEADERBOARD VIEW */}
       {view === 'leaderboard' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '30px' }}>
-             <button onClick={() => setView('menu')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}><ArrowLeft size={32}/></button>
-            <h3 style={{ margin: 0, fontSize: '2rem', color: '#ffcc00' }}>Hall of Fame</h3>
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', paddingRight: '10px' }}>
-            {isLoading ? (
-               <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '50px', color: 'white', fontSize: '1.2rem' }}>Decrypting Database...</div>
-            ) : leaderboardData.length === 0 ? (
-               <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '50px', color: 'white', fontSize: '1.2rem' }}>No hacks recorded yet.</div>
-            ) : (
-              leaderboardData.map((player, index) => (
-                <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px', marginBottom: '15px', borderRadius: '16px', background: index === 0 ? 'linear-gradient(90deg, rgba(255,215,0,0.2) 0%, rgba(255,255,255,0.05) 100%)' : 'rgba(255,255,255,0.05)', border: index === 0 ? '2px solid rgba(255,215,0,0.5)' : '1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: index === 0 ? '#ffd700' : 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: index === 0 ? 'black' : 'white', fontSize: '1.2rem' }}>{index + 1}</div>
-                    <img src={player.photoURL} alt="Player" referrerPolicy="no-referrer" style={{ width: 50, height: 50, borderRadius: '50%' }} />
-                    <div style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'white' }}>{player.displayName || "Unknown"}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: '#00ff88', fontWeight: 'bold', fontSize: '1.8rem' }}>{player.typingWPM || 0}</div>
-                    <div style={{ fontSize: '0.9rem', opacity: 0.5, color: 'white' }}>WPM</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <GameLeaderboard
+          title="Mainframe Rankings"
+          isLoading={isLoading}
+          entries={leaderboardData}
+          emptyText="No hackers ranked yet."
+          onBack={() => setView('menu')}
+          renderScore={(player) => (
+            <>
+              <div>{player.typingWPM || 0} WPM</div>
+              <div style={{ fontSize: '0.7rem', opacity: 0.65 }}>Best</div>
+            </>
+          )}
+        />
       )}
-    </div>
+    </GameShell>
   );
 };
 

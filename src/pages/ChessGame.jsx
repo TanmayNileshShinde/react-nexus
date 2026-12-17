@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Trophy, Bot, Users } from 'lucide-react';
+import { Trophy, Bot, Users } from 'lucide-react';
+import { GameShell, GameMenuCard, GameBackLink, GameActionBar, GameLeaderboard } from '../components/GameShell';
 import { Chessboard } from 'react-chessboard';
 import { Chess } from 'chess.js';
 import { getBestChessMove } from '../utils/chessAI';
@@ -176,92 +177,40 @@ const ChessGame = () => {
     return true;
   };
 
-  // ui components
-  const MenuCard = ({ icon: Icon, title, subtitle, onClick, color }) => (
-    <div onClick={onClick} className="glass-panel" style={{ 
-      cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '20px', padding: '25px', 
-      border: `1px solid ${color}`, background: `linear-gradient(145deg, rgba(255,255,255,0.03) 0%, ${color}10 100%)`,
-      transition: 'all 0.3s ease', boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1)',
-      marginBottom: '15px'
-    }}
-    onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = `0 10px 40px ${color}30`; }}
-    onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.1)'; }}
-    >
-      <div style={{ background: `${color}20`, padding: '15px', borderRadius: '12px' }}>
-        <Icon size={32} color={color}/>
-      </div>
-      <div style={{ textAlign: 'left' }}>
-        <h3 style={{ margin: '0 0 5px 0', fontSize: '1.2rem', fontWeight: '700', color: 'white' }}>{title}</h3>
-        <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.6, color: 'white' }}>{subtitle}</p>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="glass-panel" style={{ 
-      width: '100%', maxWidth: '540px',
-      padding: 'clamp(18px, 3.5vw, 28px)', position: 'relative', overflow: 'hidden',
-      display: 'flex', flexDirection: 'column', margin: '16px auto'
-    }}>
-      
-      {/* HEADER */}
-      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-        <h2 style={{ 
-          fontSize: '2.4rem', fontWeight: '900', margin: 0, 
-          fontFamily: 'var(--font-display)', color: '#ecc846',
-          textTransform: 'uppercase', letterSpacing: '1.5px'
-        }}>
-          Chess Arena
-        </h2>
-      </div>
-
-      {/* VIEW: MENU */}
+    <GameShell
+      index="02"
+      size="sm"
+      title="Chess Arena"
+      subtitle="Alpha-Beta AI & Local 2P"
+      rightSlot={
+        user ? (
+          <div className="gs-stat-chip" style={{ color: '#ecc846' }}>
+            {stats.chessWins || 0}W - {stats.chessLosses || 0}L
+          </div>
+        ) : null
+      }
+    >
       {view === 'menu' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <MenuCard icon={Bot} title="Vs AI (Ranked)" subtitle="Climb the global ranks" color="#ecc846" onClick={() => setView('game_ai')} />
-          <MenuCard icon={Users} title="Vs Friend" subtitle="Local multiplayer classic" color="#94b5c4" onClick={() => setView('game_friend')} />
-          <MenuCard icon={Trophy} title="Leaderboard" subtitle="See who rules the Arena" color="#e5e4de" onClick={fetchLeaderboard} />
-          <Link to="/" style={{ textAlign: 'center', marginTop: '30px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <ArrowLeft size={14}/> Back to Nexus
-          </Link>
+        <div className="gs-menu-stack">
+          <GameMenuCard icon={Bot} title="Vs AI (Ranked)" subtitle="Climb the global ranks" accent="#ecc846" onClick={() => setView('game_ai')} />
+          <GameMenuCard icon={Users} title="Vs Friend" subtitle="Local multiplayer classic" accent="#94b5c4" onClick={() => setView('game_friend')} />
+          <GameMenuCard icon={Trophy} title="Leaderboard" subtitle="See who rules the Arena" accent="#e5e4de" onClick={fetchLeaderboard} />
+          <GameBackLink />
         </div>
       )}
 
-      {/* VIEW: GAME */}
       {(view === 'game_ai' || view === 'game_friend') && (
-        <div className={styles.container} style={{ flex: 1 }}>
-          {user && (
-            <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '20px', minHeight: '40px' }}>
-              <div style={{ background: 'rgba(255, 255, 255, 0.05)', padding: '5px 15px', borderRadius: '30px', border: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'white' }}>{user.displayName}</div>
-                  <div style={{ fontSize: '0.7rem', color: '#ffd700' }}>{stats.chessWins || 0}W - {stats.chessLosses || 0}L</div>
-                </div>
-                <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #ffd700' }} />
-              </div>
-            </div>
-          )}
-
-          <div style={{
-            width: '100%',
-            padding: '10px 14px',
-            marginBottom: '12px',
-            borderRadius: '10px',
-            background: game.isGameOver()
-              ? 'rgba(255, 215, 0, 0.14)'
-              : game.inCheck()
-              ? 'rgba(248, 113, 113, 0.16)'
-              : 'rgba(255, 255, 255, 0.05)',
-            border: game.isGameOver()
-              ? '1px solid rgba(255, 215, 0, 0.45)'
-              : game.inCheck()
-              ? '1px solid rgba(248, 113, 113, 0.45)'
-              : '1px solid rgba(255, 255, 255, 0.1)',
-            fontSize: '0.9rem',
-            fontWeight: 700,
-            textAlign: 'center',
-            color: game.isGameOver() ? '#ffd700' : game.inCheck() ? '#f87171' : '#f5f7fa',
-          }}>
+        <>
+          <div
+            className="gs-stat-chip"
+            style={{
+              width: '100%',
+              textAlign: 'center',
+              color: game.isGameOver() ? '#ecc846' : game.inCheck() ? '#f87171' : '#e5e4de',
+              borderColor: game.isGameOver() ? 'rgba(236, 200, 70, 0.45)' : game.inCheck() ? 'rgba(248, 113, 113, 0.45)' : 'rgba(229, 228, 222, 0.14)',
+            }}
+          >
             {game.isCheckmate()
               ? `Checkmate — ${game.turn() === 'w' ? 'Black' : 'White'} wins`
               : game.isStalemate()
@@ -274,62 +223,38 @@ const ChessGame = () => {
           </div>
 
           <div style={{ width: '100%' }}>
-             <Chessboard
-               options={{
-                 position: game.fen(),
-                 onPieceDrop: onDrop,
-                 boardOrientation: 'white',
-                 lightSquareStyle: { backgroundColor: '#e5e4de' },
-                 darkSquareStyle: { backgroundColor: '#6c8c9c' },
-                 boardStyle: {
-                   borderRadius: '8px',
-                   overflow: 'hidden',
-                   border: '1px solid rgba(229, 228, 222, 0.22)',
-                 },
-               }}
-             />
+            <Chessboard
+              options={{
+                position: game.fen(),
+                onPieceDrop: onDrop,
+                boardOrientation: 'white',
+                lightSquareStyle: { backgroundColor: '#e5e4de' },
+                darkSquareStyle: { backgroundColor: '#6c8c9c' },
+                boardStyle: { borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(229, 228, 222, 0.22)' },
+              }}
+            />
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
-            <button className={styles.button} onClick={() => resetChess('menu')} style={{ flex: 1 }}>
-              <ArrowLeft size={16}/> MENU
-            </button>
-            <button className={styles.button} onClick={() => resetChess()} style={{ flex: 1, background: '#ecc846', border: '1px solid #d4b138', color: '#252422' }}>
-              <RefreshCw size={16}/> RESTART
-            </button>
-          </div>
-        </div>
+          <GameActionBar onMenu={() => resetChess('menu')} onRestart={() => resetChess()} restartVariant="amber" />
+        </>
       )}
 
-      {/* VIEW: LEADERBOARD (Cloned from Page 1) */}
       {view === 'leaderboard' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
-             <button onClick={() => setView('menu')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}><ArrowLeft size={24}/></button>
-            <h3 style={{ margin: 0, fontSize: '1.5rem', color: '#ffcc00' }}>Hall of Fame</h3>
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto' }}>
-            {isLoading ? (
-               <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '50px' }}>Fetching Data...</div>
-            ) : (
-              leaderboardData.map((player, index) => (
-                <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '15px', marginBottom: '10px', borderRadius: '12px', background: index === 0 ? 'linear-gradient(90deg, rgba(255,215,0,0.2) 0%, rgba(255,255,255,0.05) 100%)' : 'rgba(255,255,255,0.05)', border: index === 0 ? '1px solid rgba(255,215,0,0.5)' : '1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                    <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: index === 0 ? '#ffd700' : 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: index === 0 ? 'black' : 'white' }}>{index + 1}</div>
-                    <img src={player.photoURL} alt="Player" referrerPolicy="no-referrer" style={{ width: 40, height: 40, borderRadius: '50%' }} />
-                    <div style={{ fontWeight: 'bold', fontSize: '0.9rem', color: 'white' }}>{player.displayName || "Unknown"}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: '#ffd700', fontWeight: 'bold' }}>{player.chessWins || 0}W</div>
-                    <div style={{ fontSize: '0.7rem', opacity: 0.5, color: 'white' }}>{player.chessMatches || 0} Games</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <GameLeaderboard
+          title="Hall of Fame"
+          isLoading={isLoading}
+          entries={leaderboardData}
+          emptyText="No chess matches played yet."
+          onBack={() => setView('menu')}
+          renderScore={(player) => (
+            <>
+              <div>{player.chessWins || 0}W - {player.chessLosses || 0}L</div>
+              <div style={{ fontSize: '0.7rem', opacity: 0.65 }}>Wins</div>
+            </>
+          )}
+        />
       )}
-    </div>
+    </GameShell>
   );
 };
 

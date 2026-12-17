@@ -357,22 +357,24 @@ export default function Neon2048() {
       className="glass-panel"
       style={{
         width: '100%',
-        maxWidth: '580px',
-        padding: '24px',
-        margin: '0 auto',
+        maxWidth: '540px',
+        padding: '24px 26px',
+        margin: '16px auto',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      <div style={{ textAlign: 'center', marginBottom: '18px' }}>
+      <div style={{ textAlign: 'center', marginBottom: '16px' }}>
         <h2
           style={{
-            fontSize: '1.85rem',
-            fontWeight: 600,
-            letterSpacing: '-0.025em',
-            lineHeight: 1.08,
+            fontFamily: 'var(--font-display)',
+            fontSize: '2.2rem',
+            fontWeight: 900,
+            letterSpacing: '0.02em',
+            textTransform: 'uppercase',
+            lineHeight: 1.0,
             margin: 0,
-            color: '#f5f7fa',
+            color: '#ecc846',
           }}
         >
           Neon 2048

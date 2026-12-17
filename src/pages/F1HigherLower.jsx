@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Trophy, ChevronUp, ChevronDown, Flag } from 'lucide-react';
+import { Trophy, ChevronUp, ChevronDown, Flag } from 'lucide-react';
+import { GameShell, GameMenuCard, GameBackLink, GameActionBar, GameLeaderboard } from '../components/GameShell';
 import sound from '../utils/audioFX';
 
 // firebase
@@ -180,219 +181,101 @@ const F1HigherLower = () => {
     }, 1500); 
   };
 
-  const MenuCard = ({ icon: Icon, title, subtitle, onClick, color }) => (
-    <div onClick={onClick} className="glass-panel" style={{ 
-      cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '20px', padding: '30px', 
-      border: `1px solid ${color}`, background: `linear-gradient(145deg, rgba(255,255,255,0.03) 0%, ${color}10 100%)`,
-      transition: 'all 0.3s ease', boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1)', marginBottom: '20px'
-    }}
-    onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-5px)'; e.currentTarget.style.boxShadow = `0 10px 40px ${color}30`; }}
-    onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.1)'; }}
-    >
-      <div style={{ background: `${color}20`, padding: '20px', borderRadius: '12px' }}>
-        <Icon size={40} color={color}/>
-      </div>
-      <div style={{ textAlign: 'left' }}>
-        <h3 style={{ margin: '0 0 5px 0', fontSize: '1.5rem', fontWeight: '700', color: 'white' }}>{title}</h3>
-        <p style={{ margin: 0, fontSize: '1rem', opacity: 0.6, color: 'white' }}>{subtitle}</p>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="glass-panel" style={{ 
-      width: '100%', maxWidth: '820px',
-      padding: 'clamp(16px, 3.5vw, 28px)', margin: '14px auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box'
-    }}>
-      
-      {/* HEADER */}
-      <div style={{ textAlign: 'center', marginBottom: '18px' }}>
-        <h2 style={{ 
-          fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: '900', margin: 0, 
-          fontFamily: 'var(--font-display)', color: '#ecc846',
-          textTransform: 'uppercase', letterSpacing: '2px'
-        }}>
-          F1 Higher / Lower
-        </h2>
-      </div>
-
+    <GameShell
+      index="08"
+      size="lg"
+      title="F1 Higher / Lower"
+      subtitle="Podiums & Career Records"
+      rightSlot={
+        user ? (
+          <div className="gs-stat-chip" style={{ color: '#ecc846' }}>
+            Best Streak: {stats.f1HighScore || 0}
+          </div>
+        ) : null
+      }
+    >
       {view === 'menu' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', maxWidth: '500px', margin: '0 auto', width: '100%' }}>
-          <MenuCard icon={Flag} title="Play Career Mode" subtitle="Ranked F1 Trivia" color="#94b5c4" onClick={() => { setView('game'); resetGame(); }} />
-          <MenuCard icon={Trophy} title="Hall of Fame" subtitle="Top Paddock Scores" color="#ecc846" onClick={fetchLeaderboard} />
-          
-          <Link to="/" style={{ textAlign: 'center', marginTop: '40px', color: 'rgba(255,255,255,0.4)', textDecoration: 'none', fontSize: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <ArrowLeft size={16}/> Back to Nexus
-          </Link>
+        <div className="gs-menu-stack">
+          <GameMenuCard icon={Flag} title="Play Career Mode" subtitle="Ranked F1 Trivia" accent="#94b5c4" onClick={() => { setView('game'); resetGame(); }} />
+          <GameMenuCard icon={Trophy} title="Hall of Fame" subtitle="Top Paddock Scores" accent="#ecc846" onClick={fetchLeaderboard} />
+          <GameBackLink />
         </div>
       )}
 
       {view === 'game' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          
-          {/* Top Bar (Score & User) */}
-          <div style={{ width: '100%', maxWidth: '750px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <div style={{ fontSize: '1.8rem', fontFamily: 'var(--font-display)', fontWeight: 900, color: '#ecc846', letterSpacing: '0.04em' }}>
-              STREAK: {score}
-            </div>
-            
-            {user && (
-              <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                <div>
-                  <div style={{ fontSize: '1rem', color: 'white', fontWeight: 'bold' }}>{user.displayName}</div>
-                  <div style={{ fontSize: '0.85rem', color: '#ffd700' }}>Best: {stats.f1HighScore}</div>
-                </div>
-                <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 45, height: 45, borderRadius: '50%', border: '3px solid #ff1801' }} />
-              </div>
-            )}
+        <>
+          <div className="gs-stat-row">
+            <div className="gs-stat-chip" style={{ color: '#ecc846' }}>STREAK: {score}</div>
+            <div className="gs-stat-chip">CAREER PODIUMS</div>
           </div>
 
-          {/* BULLETPROOF DRIVER CARDS ARENA */}
-          <div className="f1-duel-row" style={{ 
-            display: 'flex', width: '100%', maxWidth: '750px', gap: '20px', 
-            minHeight: '450px', alignItems: 'stretch', boxSizing: 'border-box'
-          }}>
-            
-            {/* LEFT CARD: Current Driver */}
-            <div className="glass-panel f1-duel-card" style={{ 
-              flex: 1, minHeight: '360px', display: 'flex', flexDirection: 'column', alignItems: 'center',
-              background: `linear-gradient(to bottom, ${currentDriver.color}11, rgba(0,0,0,0.6))`, 
-              border: `2px solid ${currentDriver.color}`, boxShadow: `0 0 30px ${currentDriver.color}33`,
-              padding: '20px', boxSizing: 'border-box'
-            }}>
-              
-              {/* 1. Image Container - STRICT 150px Height */}
-              <div style={{ height: '150px', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '15px', flexShrink: 0 }}>
-                <img src={currentDriver.img} alt={currentDriver.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', filter: `drop-shadow(0 0 10px ${currentDriver.color}88)` }} />
+          <div className="f1-duel-row" style={{ display: 'flex', width: '100%', gap: '16px', alignItems: 'stretch', boxSizing: 'border-box' }}>
+            <div className="f1-duel-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#22211f', border: `1.5px solid ${currentDriver.color}`, borderRadius: '10px', padding: '20px', boxSizing: 'border-box' }}>
+              <div style={{ height: '140px', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '12px', flexShrink: 0 }}>
+                <img src={currentDriver.img} alt={currentDriver.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
               </div>
-              
-              {/* 2. Name Container - STRICT 40px Height */}
-              <div style={{ height: '40px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px', flexShrink: 0 }}>
-                <h2 style={{ color: currentDriver.color, fontSize: '2rem', textAlign: 'center', margin: 0, textShadow: `0 0 10px ${currentDriver.color}55`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{currentDriver.name}</h2>
-              </div>
-              
-              {/* 3. 'Has' Text - STRICT 25px Height */}
-              <div style={{ height: '25px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1.2rem', margin: 0 }}>Has</p>
-              </div>
-
-              {/* 4. Number Container - STRICT 100px Height */}
-              <div style={{ height: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '10px 0', flexShrink: 0 }}>
-                <h1 style={{ color: 'white', fontSize: '4.5rem', margin: 0, textShadow: '0 0 20px rgba(255,255,255,0.5)', lineHeight: 1 }}>{currentDriver.podiums}</h1>
-              </div>
-
-              {/* 5. 'Podiums' Text - STRICT 25px Height */}
-              <div style={{ height: '25px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1.2rem', margin: 0, textTransform: 'uppercase', letterSpacing: '2px' }}>Podiums</p>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+                <h3 style={{ margin: '0 0 6px 0', fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 900, textTransform: 'uppercase', color: '#e5e4de' }}>{currentDriver.name}</h3>
+                <p style={{ margin: '0 0 4px 0', fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>has</p>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: '3.2rem', fontWeight: 900, color: '#ecc846', lineHeight: 1 }}>{currentDriver.podiums}</div>
+                <div style={{ fontSize: '0.72rem', letterSpacing: '0.1em', color: 'var(--text-dim)', marginTop: '4px' }}>PODIUMS</div>
               </div>
             </div>
 
-            {/* VS Badge */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <div style={{ background: '#333', padding: '20px', borderRadius: '50%', color: 'white', fontWeight: '900', fontSize: '1.5rem', boxShadow: '0 0 20px rgba(0,0,0,0.8)', zIndex: 10 }}>
-                VS
+            <div className="f1-duel-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', background: '#22211f', border: `1.5px solid ${revealMode ? (isGameOver ? '#ef4444' : '#34d399') : nextDriver.color}`, borderRadius: '10px', padding: '20px', boxSizing: 'border-box' }}>
+              <div style={{ height: '140px', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '12px', flexShrink: 0 }}>
+                <img src={nextDriver.img} alt={nextDriver.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
               </div>
-            </div>
-
-            {/* RIGHT CARD: Next Driver Guessing */}
-            <div className="glass-panel f1-duel-card" style={{ 
-              flex: 1, minHeight: '360px', display: 'flex', flexDirection: 'column', alignItems: 'center',
-              background: `linear-gradient(to bottom, ${nextDriver.color}11, rgba(0,0,0,0.6))`, 
-              border: `2px solid ${isGameOver ? '#ff1801' : nextDriver.color}`, boxShadow: `0 0 30px ${nextDriver.color}33`,
-              padding: '20px', boxSizing: 'border-box'
-            }}>
-              
-              {/* 1. Image Container - STRICT 150px Height */}
-              <div style={{ height: '150px', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '15px', flexShrink: 0 }}>
-                <img src={nextDriver.img} alt={nextDriver.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', filter: `drop-shadow(0 0 10px ${nextDriver.color}88)` }} />
-              </div>
-              
-              {/* 2. Name Container - STRICT 40px Height */}
-              <div style={{ height: '40px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px', flexShrink: 0 }}>
-                <h2 style={{ color: nextDriver.color, fontSize: '2rem', textAlign: 'center', margin: 0, textShadow: `0 0 10px ${nextDriver.color}55`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nextDriver.name}</h2>
-              </div>
-              
-              {/* 3. 'Has' Text - STRICT 25px Height */}
-              <div style={{ height: '25px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1.2rem', margin: 0 }}>Has</p>
-              </div>
-
-              {/* 4. Buttons / Number Container - STRICT 100px Height */}
-              <div style={{ height: '100px', width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', margin: '10px 0', flexShrink: 0 }}>
-                {!revealMode && !isGameOver ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '85%' }}>
-                    <button onClick={() => handleGuess('higher')} style={{ height: '45px', background: 'rgba(0, 175, 58, 0.2)', border: '2px solid #00af3a', color: '#00af3a', borderRadius: '12px', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '5px', padding: 0 }}>
-                      <ChevronUp size={20}/> HIGHER
-                    </button>
-                    <button onClick={() => handleGuess('lower')} style={{ height: '45px', background: 'rgba(255, 24, 1, 0.2)', border: '2px solid #ff1801', color: '#ff1801', borderRadius: '12px', fontSize: '1.1rem', fontWeight: 'bold', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '5px', padding: 0 }}>
-                      <ChevronDown size={20}/> LOWER
-                    </button>
-                  </div>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', textAlign: 'center' }}>
+                <h3 style={{ margin: '0 0 6px 0', fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 900, textTransform: 'uppercase', color: '#e5e4de' }}>{nextDriver.name}</h3>
+                <p style={{ margin: '0 0 12px 0', fontSize: '0.75rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>has</p>
+                {revealMode ? (
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '3.2rem', fontWeight: 900, color: isGameOver ? '#ef4444' : '#34d399', lineHeight: 1 }}>{nextDriver.podiums}</div>
                 ) : (
-                  <h1 style={{ color: isGameOver ? '#ff1801' : 'white', fontSize: '4.5rem', margin: 0, textShadow: `0 0 20px ${isGameOver ? 'rgba(255,24,1,0.5)' : 'rgba(255,255,255,0.5)'}`, lineHeight: 1 }}>
-                    {nextDriver.podiums}
-                  </h1>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                    <button type="button" onClick={() => handleGuess('higher')} className="gs-btn gs-btn-steel" style={{ flex: 'none', width: '100%' }}><ChevronUp size={18} /> HIGHER</button>
+                    <button type="button" onClick={() => handleGuess('lower')} className="gs-btn gs-btn-secondary" style={{ flex: 'none', width: '100%' }}><ChevronDown size={18} /> LOWER</button>
+                  </div>
                 )}
               </div>
-
-              {/* 5. 'Podiums' Text - STRICT 25px Height */}
-              <div style={{ height: '25px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '1.2rem', margin: 0, textTransform: 'uppercase', letterSpacing: '2px' }}>Podiums</p>
-              </div>
             </div>
-
           </div>
 
-          {/* Game Over Message */}
-          <div style={{ height: '50px', marginTop: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-            {isGameOver && (
-              <h2 style={{ color: '#ff1801', margin: 0, fontSize: '2.5rem', textShadow: '0 0 20px rgba(255,24,1,0.6)', animation: 'fadeIn 0.5s ease' }}>CRASHED OUT!</h2>
-            )}
-          </div>
+          {isGameOver && (
+            <div className="gs-stat-chip" style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.45)' }}>
+              CRASHED OUT — FINAL STREAK: {score}
+            </div>
+          )}
 
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', gap: '12px', marginTop: '12px', width: '100%', maxWidth: '750px' }}>
-            <button onClick={() => { if (revealTimeoutRef.current) { clearTimeout(revealTimeoutRef.current); revealTimeoutRef.current = null; } setRevealMode(false); setView('menu'); setIsGameOver(false); }} style={{ flex: 1, height: '44px', padding: '0 16px', background: '#33312e', border: '1px solid rgba(229,228,222,0.2)', color: '#e5e4de', borderRadius: '8px', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
-              <ArrowLeft size={16}/> MENU
-            </button>
-            <button onClick={resetGame} style={{ flex: 1, height: '44px', padding: '0 16px', background: '#ecc846', border: '1px solid #d4b138', color: '#252422', borderRadius: '8px', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: '700', letterSpacing: '0.06em', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
-              <RefreshCw size={16}/> PLAY AGAIN
-            </button>
-          </div>
-        </div>
+          <GameActionBar
+            onMenu={() => {
+              if (revealTimeoutRef.current) { clearTimeout(revealTimeoutRef.current); revealTimeoutRef.current = null; }
+              setRevealMode(false); setView('menu'); setIsGameOver(false);
+            }}
+            onRestart={resetGame}
+            restartLabel="Play Again"
+            restartVariant="amber"
+          />
+        </>
       )}
 
-      {/* LEADERBOARD VIEW */}
       {view === 'leaderboard' && (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '30px' }}>
-             <button onClick={() => setView('menu')} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer' }}><ArrowLeft size={32}/></button>
-            <h3 style={{ margin: 0, fontSize: '2rem', color: '#ffcc00' }}>Hall of Fame</h3>
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', paddingRight: '10px' }}>
-            {isLoading ? (
-               <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '50px', color: 'white', fontSize: '1.2rem' }}>Fetching Paddock Data...</div>
-            ) : leaderboardData.length === 0 ? (
-               <div style={{ textAlign: 'center', opacity: 0.5, marginTop: '50px', color: 'white', fontSize: '1.2rem' }}>No streaks yet. Set the pace!</div>
-            ) : (
-              leaderboardData.map((player, index) => (
-                <div key={index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px', marginBottom: '15px', borderRadius: '16px', background: index === 0 ? 'linear-gradient(90deg, rgba(255,215,0,0.2) 0%, rgba(255,255,255,0.05) 100%)' : 'rgba(255,255,255,0.05)', border: index === 0 ? '2px solid rgba(255,215,0,0.5)' : '1px solid rgba(255,255,255,0.05)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                    <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: index === 0 ? '#ffd700' : 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: index === 0 ? 'black' : 'white', fontSize: '1.2rem' }}>{index + 1}</div>
-                    <img src={player.photoURL} alt="Player" referrerPolicy="no-referrer" style={{ width: 50, height: 50, borderRadius: '50%' }} />
-                    <div style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'white' }}>{player.displayName || "Unknown"}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: '#ff1801', fontWeight: 'bold', fontSize: '1.8rem' }}>{player.f1HighScore || 0}</div>
-                    <div style={{ fontSize: '0.9rem', opacity: 0.5, color: 'white' }}>Best Streak</div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <GameLeaderboard
+          title="Hall of Fame"
+          isLoading={isLoading}
+          entries={leaderboardData}
+          emptyText="No streaks yet. Set the pace!"
+          onBack={() => setView('menu')}
+          renderScore={(player) => (
+            <>
+              <div>{player.f1HighScore || 0}</div>
+              <div style={{ fontSize: '0.7rem', opacity: 0.65 }}>Best Streak</div>
+            </>
+          )}
+        />
       )}
-    </div>
+    </GameShell>
   );
 };
 

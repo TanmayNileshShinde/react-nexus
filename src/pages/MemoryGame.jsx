@@ -230,9 +230,9 @@ export default function MemoryGame() {
       className="glass-panel"
       style={{
         width: '100%',
-        maxWidth: '500px',
-        padding: '24px',
-        margin: '0 auto',
+        maxWidth: '520px',
+        padding: '24px 26px',
+        margin: '16px auto',
         position: 'relative',
         overflow: 'hidden',
         display: 'flex',
