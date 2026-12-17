@@ -340,12 +340,6 @@ const TicTacToe = () => {
                   <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #ecc846' }} />
                 </div>
             )}
-            
-            {view === 'game_ai' && !user && (
-                <button onClick={handleLogin} style={{ background: 'white', color: '#0f172a', border: 'none', padding: '8px 16px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                   <User size={16}/> Login
-                </button>
-            )}
           </div>
 
           <div className={styles.status} style={{ color: winner ? '#00ff88' : isDraw ? '#ffcc00' : 'white', fontSize: '1.5rem', marginBottom: '30px' }}>

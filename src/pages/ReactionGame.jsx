@@ -220,26 +220,7 @@ export default function ReactionGame() {
           </div>
         </div>
 
-        {!user ? (
-          <button
-            type="button"
-            onClick={handleLogin}
-            style={{
-              background: '#ecc846',
-              color: '#252422',
-              border: 'none',
-              height: '32px',
-              padding: '0 12px',
-              borderRadius: '6px',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-            }}
-          >
-            Sign in
-          </button>
-        ) : (
+        {user && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', textAlign: 'right' }}>
             <div>
               <div style={{ fontSize: '0.82rem', fontWeight: 500, color: '#f5f7fa' }}>{user.displayName}</div>

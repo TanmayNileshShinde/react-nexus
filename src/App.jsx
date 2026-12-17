@@ -17,6 +17,7 @@ import Neon2048 from './pages/Neon2048';
 import { SoundProvider } from './context/SoundContext';
 import { AuthProvider } from './context/AuthContext';
 import AudioController from './components/AudioController';
+import AuthBarButton from './components/AuthBarButton';
 import { emitFeedback } from './utils/fluidMotion';
 
 import './styles/App.css';
@@ -75,7 +76,10 @@ function TopChromeBar() {
 
         <div className="arcade-topbar-title">{isHome ? '12 Games · Local & AI' : routeTitle}</div>
 
-        <AudioController />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <AudioController />
+          <AuthBarButton />
+        </div>
       </div>
     </header>
   );

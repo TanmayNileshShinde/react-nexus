@@ -236,9 +236,7 @@ const F1HigherLower = () => {
               STREAK: {score}
             </div>
             
-            {!user ? (
-              <button onClick={handleLogin} style={{ background: '#ecc846', color: '#252422', border: 'none', padding: '10px 20px', borderRadius: '6px', fontSize: '0.85rem', fontWeight: 'bold', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Login to Save</button>
-            ) : (
+            {user && (
               <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <div>
                   <div style={{ fontSize: '1rem', color: 'white', fontWeight: 'bold' }}>{user.displayName}</div>

@@ -18,6 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import AudioController from '../components/AudioController';
+import AuthBarButton from '../components/AuthBarButton';
 import {
   HeroCrewArt,
   CharacterPortrait,
@@ -401,6 +402,7 @@ export default function Home() {
               12 Titles
             </button>
             <AudioController />
+            <AuthBarButton />
           </div>
         </div>
       </nav>

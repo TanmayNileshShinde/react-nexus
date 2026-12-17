@@ -277,27 +277,7 @@ export default function MemoryGame() {
               )}
             </div>
 
-            {!user ? (
-              <button
-                type="button"
-                onClick={handleLogin}
-                style={{
-                  background: '#f5f7fa',
-                  color: '#0b0d12',
-                  border: 'none',
-                  height: '32px',
-                  padding: '0 12px',
-                  borderRadius: '10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <User size={14} strokeWidth={1.75} /> Sign in
-              </button>
-            ) : (
+            {user && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span className="tabular-nums" style={{ fontSize: '0.78rem', color: '#34d399' }}>
                   {stats.f1_wins}W

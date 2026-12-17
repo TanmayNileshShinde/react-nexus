@@ -298,9 +298,7 @@ const SnakeGame = () => {
               SCORE: {score}
             </div>
             
-            {!user ? (
-              <button onClick={handleLogin} style={{ background: 'white', color: '#0f172a', border: 'none', padding: '10px 20px', borderRadius: '25px', fontSize: '1rem', fontWeight: 'bold', cursor: 'pointer' }}>Login to Save</button>
-            ) : (
+            {user && (
               <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '15px' }}>
                 <div>
                   <div style={{ fontSize: '1rem', color: 'white', fontWeight: 'bold' }}>{user.displayName}</div>

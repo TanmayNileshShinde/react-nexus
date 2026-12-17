@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase';
 
 const AuthContext = createContext({
   user: null,
   authReady: false,
   loginWithGoogle: async () => null,
+  logout: async () => {},
 });
 
 export function AuthProvider({ children }) {
@@ -26,8 +27,13 @@ export function AuthProvider({ children }) {
     return result.user;
   };
 
+  const logout = async () => {
+    await signOut(auth);
+    setUser(null);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, authReady, loginWithGoogle }}>
+    <AuthContext.Provider value={{ user, authReady, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );

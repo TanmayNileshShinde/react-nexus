@@ -230,10 +230,8 @@ const ChessGame = () => {
       {/* VIEW: GAME */}
       {(view === 'game_ai' || view === 'game_friend') && (
         <div className={styles.container} style={{ flex: 1 }}>
-          <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '20px', minHeight: '40px' }}>
-            {!user ? (
-              <button onClick={handleLogin} style={{ background: 'white', color: '#0f172a', border: 'none', padding: '8px 16px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: '700', cursor: 'pointer' }}>Login with Google</button>
-            ) : (
+          {user && (
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '20px', minHeight: '40px' }}>
               <div style={{ background: 'rgba(255, 255, 255, 0.05)', padding: '5px 15px', borderRadius: '30px', border: '1px solid rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ textAlign: 'right' }}>
                   <div style={{ fontSize: '0.85rem', fontWeight: 'bold', color: 'white' }}>{user.displayName}</div>
@@ -241,8 +239,8 @@ const ChessGame = () => {
                 </div>
                 <img src={user.photoURL} alt="User" referrerPolicy="no-referrer" style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #ffd700' }} />
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div style={{
             width: '100%',

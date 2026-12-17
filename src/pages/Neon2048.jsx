@@ -487,24 +487,7 @@ export default function Neon2048() {
               </div>
             </div>
 
-            {!user ? (
-              <button
-                type="button"
-                onClick={handleLogin}
-                style={{
-                  background: '#f5f7fa',
-                  color: '#0b0d12',
-                  border: 'none',
-                  height: '34px',
-                  padding: '0 14px',
-                  borderRadius: '10px',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                }}
-              >
-                Sign in to Save
-              </button>
-            ) : (
+            {user && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'right' }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 500, color: '#f5f7fa' }}>
