@@ -273,13 +273,30 @@ const ChessGame = () => {
               : `${game.turn() === 'w' ? 'White' : 'Black'} to move`}
           </div>
 
-          <div style={{ width: '100%', marginBottom: '30px', boxShadow: '0 0 50px rgba(255, 215, 0, 0.1)' }}>
-             <Chessboard options={{ position: game.fen(), onPieceDrop: onDrop, boardOrientation: 'white' }} />
+          <div style={{ width: '100%' }}>
+             <Chessboard
+               options={{
+                 position: game.fen(),
+                 onPieceDrop: onDrop,
+                 boardOrientation: 'white',
+                 lightSquareStyle: { backgroundColor: '#e5e4de' },
+                 darkSquareStyle: { backgroundColor: '#6c8c9c' },
+                 boardStyle: {
+                   borderRadius: '8px',
+                   overflow: 'hidden',
+                   border: '1px solid rgba(229, 228, 222, 0.22)',
+                 },
+               }}
+             />
           </div>
 
-          <div style={{ display: 'flex', gap: '15px', marginTop: 'auto' }}>
-            <button className={styles.button} onClick={() => resetChess('menu')} style={{ flex: 1, padding: '15px', background: 'rgba(255, 68, 68, 0.1)', border: '1px solid rgba(255, 68, 68, 0.3)' }}><ArrowLeft size={18}/> MENU</button>
-            <button className={styles.button} onClick={() => resetChess()} style={{ flex: 1, padding: '15px', background: 'rgba(255, 215, 0, 0.1)', border: '1px solid rgba(255, 215, 0, 0.3)', color: '#ffd700' }}><RefreshCw size={18}/> RESTART</button>
+          <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
+            <button className={styles.button} onClick={() => resetChess('menu')} style={{ flex: 1 }}>
+              <ArrowLeft size={16}/> MENU
+            </button>
+            <button className={styles.button} onClick={() => resetChess()} style={{ flex: 1, background: '#ecc846', border: '1px solid #d4b138', color: '#252422' }}>
+              <RefreshCw size={16}/> RESTART
+            </button>
           </div>
         </div>
       )}
