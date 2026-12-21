@@ -17,7 +17,19 @@ import {
   ShieldAlert,
   CheckCircle2,
   Cpu,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Send,
+  Headphones,
 } from 'lucide-react';
+import {
+  RADIO_CHANNELS,
+  getEngineerName,
+  processPrincipalCommand,
+  speakRadioMessage,
+} from '../utils/f1RadioComms';
 import F1Manager3DViewport from '../components/F1Manager3DViewport';
 import {
   ERS_MODES,
@@ -105,6 +117,14 @@ export default function F1Manager() {
   const [focusedCarId, setFocusedCarId] = useState(null);
   const [resultsCommitted, setResultsCommitted] = useState(false);
 
+  // 4-Channel Pit Wall Intercom State
+  const [radioChannel, setRadioChannel] = useState('all');
+  const [radioAudioOn, setRadioAudioOn] = useState(true);
+  const [channelListen, setChannelListen] = useState({ d1: true, e1: true, d2: true, e2: true });
+  const [radioInput, setRadioInput] = useState('');
+  const [isMicListening, setIsMicListening] = useState(false);
+  const recognitionRef = useRef(null);
+
   const prevRadioCountRef = useRef(0);
 
   // Merge career R&D upgrades onto base 2026 teams
@@ -164,14 +184,104 @@ export default function F1Manager() {
     return () => clearInterval(interval);
   }, [mode, simSpeed, raceState?.status]);
 
-  // Radio SFX cue
+  // Radio SFX & TTS cue for incoming pit-wall transmissions
   useEffect(() => {
     if (!raceState) return;
     if (raceState.radioFeed.length > prevRadioCountRef.current) {
-      playRadioChirp(soundEnabled);
+      const latest = raceState.radioFeed[0];
+      const role = latest?.role || 'ENG_1';
+      const allowRole =
+        (role === 'DRIVER_1' && channelListen.d1) ||
+        (role === 'ENG_1' && channelListen.e1) ||
+        (role === 'DRIVER_2' && channelListen.d2) ||
+        (role === 'ENG_2' && channelListen.e2) ||
+        role === 'PRINCIPAL';
+      if (allowRole) {
+        if (radioAudioOn && soundEnabled) {
+          speakRadioMessage({ text: latest.message, role, audioEnabled: true, queue: true });
+        } else {
+          playRadioChirp(soundEnabled);
+        }
+      }
     }
     prevRadioCountRef.current = raceState.radioFeed.length;
-  }, [raceState?.radioFeed?.length, soundEnabled]);
+  }, [raceState?.radioFeed?.length, soundEnabled, radioAudioOn, channelListen]);
+
+  const handleSendPrincipalRadio = (rawText) => {
+    const text = (rawText ?? radioInput).trim();
+    if (!text || !raceState) return;
+    emitFeedback('tap');
+    setRadioInput('');
+
+    const { carPatches, replies } = processPrincipalCommand({
+      text,
+      channelId: radioChannel,
+      raceState,
+    });
+
+    const channelLabel = RADIO_CHANNELS.find((c) => c.id === radioChannel)?.short || 'ALL 4';
+
+    setRaceState((prev) => {
+      if (!prev) return prev;
+      const nextCars = prev.cars.map((c) => (carPatches[c.id] ? { ...c, ...carPatches[c.id] } : c));
+      const newEntries = [
+        ...replies.map((r, i) => ({
+          id: `rep-${Date.now()}-${i}`,
+          lap: prev.currentLap,
+          driver: r.speaker,
+          role: r.role,
+          message: r.message,
+        })).reverse(),
+        {
+          id: `tp-${Date.now()}`,
+          lap: prev.currentLap,
+          driver: `PRINCIPAL -> ${channelLabel}`,
+          role: 'PRINCIPAL',
+          message: text,
+        },
+      ];
+      return {
+        ...prev,
+        cars: nextCars,
+        radioFeed: [...newEntries, ...prev.radioFeed].slice(0, 20),
+      };
+    });
+
+    if (radioAudioOn && soundEnabled) {
+      replies.forEach((r, idx) => {
+        setTimeout(() => {
+          speakRadioMessage({ text: r.message, role: r.role, audioEnabled: true, queue: true });
+        }, idx * 140);
+      });
+    }
+  };
+
+  const toggleVoiceMic = () => {
+    if (isMicListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsMicListening(false);
+      return;
+    }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setRadioInput('Push now');
+      return;
+    }
+    const rec = new SpeechRec();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      const spoken = e.results?.[0]?.[0]?.transcript;
+      if (spoken) handleSendPrincipalRadio(spoken);
+      setIsMicListening(false);
+    };
+    rec.onerror = () => setIsMicListening(false);
+    rec.onend = () => setIsMicListening(false);
+    recognitionRef.current = rec;
+    setIsMicListening(true);
+    rec.start();
+  };
 
   // Commit Championship Points on Finish
   useEffect(() => {
@@ -821,31 +931,226 @@ export default function F1Manager() {
           )}
         </div>
 
-        {/* RIGHT: RACE DIRECTOR & TEAM RADIO */}
-        <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 500, overflowY: 'auto' }}>
-          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: '#ecc846', fontFamily: 'ui-monospace, monospace', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Radio size={13} />
-            <span>TEAM RADIO & RACE CONTROL</span>
+        {/* RIGHT: 4-CHANNEL PIT WALL INTERCOM & RACE CONTROL */}
+        <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: 11, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 500, overflowY: 'auto' }}>
+          {/* Header + Master Audio Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', color: '#ecc846', fontFamily: 'ui-monospace, monospace', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Radio size={13} />
+              <span>4-CH PIT INTERCOM</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRadioAudioOn((v) => !v)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '3px 7px',
+                borderRadius: 6,
+                border: '1px solid rgba(255,255,255,0.12)',
+                background: radioAudioOn ? '#16a34a' : '#27272a',
+                color: '#ffffff',
+                fontSize: 9,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+              title="Toggle Voice Radio Audio"
+            >
+              {radioAudioOn ? <Volume2 size={11} /> : <VolumeX size={11} />}
+              <span>{radioAudioOn ? 'HEAR ON' : 'MUTED'}</span>
+            </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {raceState.radioFeed.slice(0, 4).map((r) => (
-              <div key={r.id} style={{ padding: '8px 10px', borderRadius: 8, background: '#1f1e1d', borderLeft: `3px solid ${activeTeam.primary}`, fontSize: 11 }}>
-                <div style={{ fontWeight: 800, color: '#ecc846', fontFamily: 'ui-monospace, monospace', marginBottom: 2 }}>
-                  {r.driver} · LAP {r.lap}
+          {/* 4 Individual Listen / Speak Channels */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+            {[
+              { id: 'd1', label: playerCars[0]?.code || 'DRV 1', sub: 'Driver 1' },
+              { id: 'e1', label: getEngineerName(playerCars[0]?.id, 0).split(' ').pop(), sub: 'Eng 1' },
+              { id: 'd2', label: playerCars[1]?.code || 'DRV 2', sub: 'Driver 2' },
+              { id: 'e2', label: getEngineerName(playerCars[1]?.id, 1).split(' ').pop(), sub: 'Eng 2' },
+            ].map((ch) => {
+              const selected = radioChannel === ch.id;
+              const listening = channelListen[ch.id];
+              return (
+                <div
+                  key={ch.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderRadius: 6,
+                    padding: '4px 6px',
+                    background: selected ? activeTeam.primary : '#1f1e1d',
+                    border: selected ? '1px solid #ecc846' : '1px solid rgba(255,255,255,0.08)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setRadioChannel(ch.id)}
+                    style={{ background: 'none', border: 'none', color: '#ffffff', textAlign: 'left', cursor: 'pointer', padding: 0, flex: 1 }}
+                    title={`Speak directly to ${ch.label}`}
+                  >
+                    <div style={{ fontSize: 10, fontWeight: 900, fontFamily: 'ui-monospace, monospace' }}>{ch.label}</div>
+                    <div style={{ fontSize: 8, opacity: 0.75 }}>{ch.sub}</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChannelListen((prev) => ({ ...prev, [ch.id]: !prev[ch.id] }))}
+                    style={{
+                      background: listening ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)',
+                      color: listening ? '#4ade80' : '#f87171',
+                      border: 'none',
+                      borderRadius: 4,
+                      padding: 3,
+                      cursor: 'pointer',
+                    }}
+                    title={listening ? `Listening to ${ch.label}` : `Muted ${ch.label}`}
+                  >
+                    <Headphones size={10} />
+                  </button>
                 </div>
-                <div style={{ color: '#e4e4e7', lineHeight: 1.4 }}>{r.message}</div>
+              );
+            })}
+          </div>
+
+          {/* Pair & Group Channels */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {RADIO_CHANNELS.filter((c) => c.group === 'PAIR').map((ch) => {
+              const selected = radioChannel === ch.id;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => setRadioChannel(ch.id)}
+                  style={{
+                    padding: '3px 6px',
+                    borderRadius: 5,
+                    border: 'none',
+                    fontSize: 9,
+                    fontWeight: 800,
+                    fontFamily: 'ui-monospace, monospace',
+                    cursor: 'pointer',
+                    background: selected ? '#ecc846' : '#27272a',
+                    color: selected ? '#111827' : '#d4d4d8',
+                  }}
+                  title={ch.label}
+                >
+                  {ch.short}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick Principal Commands */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {['Push now', 'Conserve tires', 'Box this lap', 'Deploy ERS', 'Check gap & weather'].map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                onClick={() => handleSendPrincipalRadio(cmd)}
+                style={{
+                  padding: '3px 6px',
+                  borderRadius: 5,
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  background: '#111114',
+                  color: '#94b5c4',
+                  fontSize: 9,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {cmd}
+              </button>
+            ))}
+          </div>
+
+          {/* Push-to-Talk Mic + Text Input */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendPrincipalRadio();
+            }}
+            style={{ display: 'flex', gap: 4, alignItems: 'center' }}
+          >
+            <button
+              type="button"
+              onClick={toggleVoiceMic}
+              style={{
+                padding: 7,
+                borderRadius: 7,
+                border: 'none',
+                cursor: 'pointer',
+                background: isMicListening ? '#ef4444' : '#27272a',
+                color: '#ffffff',
+                flexShrink: 0,
+              }}
+              title={isMicListening ? 'Listening... Click to stop' : 'Speak with Microphone (Push-to-Talk)'}
+            >
+              {isMicListening ? <MicOff size={13} /> : <Mic size={13} />}
+            </button>
+            <input
+              type="text"
+              value={radioInput}
+              onChange={(e) => setRadioInput(e.target.value)}
+              placeholder={`Speak to ${RADIO_CHANNELS.find((c) => c.id === radioChannel)?.short || 'ALL 4'}...`}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                padding: '6px 8px',
+                borderRadius: 7,
+                background: '#111114',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: '#f8fafc',
+                fontSize: 11,
+                outline: 'none',
+              }}
+            />
+            <button
+              type="submit"
+              style={{
+                padding: 7,
+                borderRadius: 7,
+                border: 'none',
+                cursor: 'pointer',
+                background: '#ecc846',
+                color: '#111827',
+                flexShrink: 0,
+              }}
+              title="Transmit Radio Order"
+            >
+              <Send size={13} />
+            </button>
+          </form>
+
+          {/* Live Radio Feed */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {raceState.radioFeed.slice(0, 5).map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  padding: '6px 8px',
+                  borderRadius: 7,
+                  background: r.role === 'PRINCIPAL' ? 'rgba(236,200,70,0.12)' : '#1f1e1d',
+                  borderLeft: `3px solid ${r.role === 'PRINCIPAL' ? '#ecc846' : activeTeam.primary}`,
+                  fontSize: 10.5,
+                }}
+              >
+                <div style={{ fontWeight: 800, color: r.role === 'PRINCIPAL' ? '#ecc846' : '#94b5c4', fontFamily: 'ui-monospace, monospace', marginBottom: 1 }}>
+                  {r.driver} · L{r.lap}
+                </div>
+                <div style={{ color: '#e4e4e7', lineHeight: 1.35 }}>{r.message}</div>
               </div>
             ))}
           </div>
 
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {raceState.events.slice(0, 6).map((evt) => (
-              <div key={evt.id} style={{ padding: '6px 8px', borderRadius: 6, background: '#111114', fontSize: 11 }}>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 5 }}>
+            {raceState.events.slice(0, 4).map((evt) => (
+              <div key={evt.id} style={{ padding: '5px 7px', borderRadius: 6, background: '#111114', fontSize: 10 }}>
                 <div style={{ fontWeight: 800, color: '#94b5c4', fontFamily: 'ui-monospace, monospace' }}>
                   L{evt.lap} · {evt.title}
                 </div>
-                <div style={{ color: '#a1a1aa', fontSize: 10 }}>{evt.message}</div>
+                <div style={{ color: '#a1a1aa', fontSize: 9.5 }}>{evt.message}</div>
               </div>
             ))}
           </div>

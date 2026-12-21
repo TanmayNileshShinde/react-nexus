@@ -1,0 +1,207 @@
+import { formatGap } from './f1ManagerEngine';
+
+const ENGINEER_NAMES = {
+  nor: 'Will Joseph',
+  pia: 'Tom Stallard',
+  lec: 'Bryan Bozzi',
+  ham: 'Riccardo Adami',
+  ver: 'G. Lambiase',
+  law: 'Hugh Bird',
+  rus: 'Marcus Dudley',
+  ant: 'Peter Bonnington',
+  alo: 'Andrew Vizard',
+  str: 'Ben Michell',
+  sai: 'Gaetan Jego',
+  alb: 'James Urwin',
+};
+
+export function getEngineerName(driverId, fallbackIdx) {
+  return ENGINEER_NAMES[driverId] || `Race Eng ${fallbackIdx + 1}`;
+}
+
+export const RADIO_CHANNELS = [
+  { id: 'd1', group: 'INDIVIDUAL', short: 'D1', role: 'DRIVER_1' },
+  { id: 'e1', group: 'INDIVIDUAL', short: 'E1', role: 'ENG_1' },
+  { id: 'd2', group: 'INDIVIDUAL', short: 'D2', role: 'DRIVER_2' },
+  { id: 'e2', group: 'INDIVIDUAL', short: 'E2', role: 'ENG_2' },
+  { id: 'pair1', group: 'PAIR', short: 'CAR 1 PAIR', label: 'Car 1 (Driver + Eng)' },
+  { id: 'pair2', group: 'PAIR', short: 'CAR 2 PAIR', label: 'Car 2 (Driver + Eng)' },
+  { id: 'drivers', group: 'PAIR', short: '2x DRIVERS', label: 'Both Drivers' },
+  { id: 'engineers', group: 'PAIR', short: '2x ENG', label: 'Both Engineers' },
+  { id: 'all', group: 'PAIR', short: 'ALL 4', label: 'Full Pit Wall (All 4)' },
+];
+
+export function playRadioSquelch(audioEnabled, freq = 1350) {
+  if (!audioEnabled || typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, ctx.currentTime + 0.06);
+    gain.gain.setValueAtTime(0.045, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+    setTimeout(() => ctx.close().catch(() => {}), 220);
+  } catch {
+    // ignore WebAudio errors
+  }
+}
+
+const VOICE_PROFILES = {
+  DRIVER_1: { pitch: 1.08, rate: 1.12, chirp: 1480 },
+  ENG_1: { pitch: 0.9, rate: 1.04, chirp: 1120 },
+  DRIVER_2: { pitch: 1.16, rate: 1.1, chirp: 1620 },
+  ENG_2: { pitch: 0.84, rate: 1.02, chirp: 980 },
+  PRINCIPAL: { pitch: 0.95, rate: 1.05, chirp: 1280 },
+};
+
+export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
+  const profile = VOICE_PROFILES[role] || VOICE_PROFILES.ENG_1;
+  playRadioSquelch(audioEnabled, profile.chirp);
+
+  if (!audioEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    if (!queue) window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.pitch = profile.pitch;
+    utter.rate = profile.rate;
+    utter.volume = 0.88;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // ignore speechSynthesis errors
+  }
+}
+
+export function getChannelTargets(channelId) {
+  switch (channelId) {
+    case 'd1': return { d1: true, e1: false, d2: false, e2: false };
+    case 'e1': return { d1: false, e1: true, d2: false, e2: false };
+    case 'd2': return { d1: false, e1: false, d2: true, e2: false };
+    case 'e2': return { d1: false, e1: false, d2: false, e2: true };
+    case 'pair1': return { d1: true, e1: true, d2: false, e2: false };
+    case 'pair2': return { d1: false, e1: false, d2: true, e2: true };
+    case 'drivers': return { d1: true, e1: false, d2: true, e2: false };
+    case 'engineers': return { d1: false, e1: true, d2: false, e2: true };
+    case 'all':
+    default:
+      return { d1: true, e1: true, d2: true, e2: true };
+  }
+}
+
+export function processPrincipalCommand({ text, channelId, raceState }) {
+  const playerCars = raceState.cars.filter((c) => c.isPlayer);
+  const c1 = playerCars[0];
+  const c2 = playerCars[1];
+  const targets = getChannelTargets(channelId);
+  const lower = text.toLowerCase();
+
+  const carPatches = {};
+  const replies = [];
+
+  const applyToCar = (car, patch) => {
+    if (!car) return;
+    carPatches[car.id] = { ...(carPatches[car.id] || {}), ...patch };
+  };
+
+  const wantBox = /\bbox\b|pit now|pit this|come in/.test(lower);
+  const wantPush = /\bpush\b|attack|hammer|full send|faster/.test(lower);
+  const wantConserve = /\bconserve\b|save|manage|lift|cool/.test(lower);
+  const wantOverride = /\bers\b|override|deploy|overtake/.test(lower);
+  const wantHarvest = /\bharvest\b|charge|recharge/.test(lower);
+  const wantStatus = /\bgap\b|weather|status|tire|tyre|report|check/.test(lower);
+  const wantSwap = /\bswap\b|let .* pass|team order/.test(lower);
+
+  const buildCarPatch = (car) => {
+    if (!car) return;
+    if (wantBox) applyToCar(car, { boxThisLap: true });
+    if (wantPush) applyToCar(car, { paceMode: lower.includes('attack') ? 'ATTACK' : 'PUSH' });
+    if (wantConserve) applyToCar(car, { paceMode: 'CONSERVE' });
+    if (wantOverride) applyToCar(car, { ersMode: 'OVERTAKE' });
+    if (wantHarvest) applyToCar(car, { ersMode: 'HARVEST' });
+  };
+
+  if (targets.d1 || targets.e1) buildCarPatch(c1);
+  if (targets.d2 || targets.e2) buildCarPatch(c2);
+
+  // Build authentic replies per targeted persona
+  const makeReply = (role, speaker, car, isEngineer) => {
+    const wearPct = car ? Math.round((1 - car.tireWear) * 100) : 100;
+    const gapTxt = car?.position === 1 ? 'P1 leading' : `P${car?.position} (${formatGap(car?.gapToLeaderSec || 0)})`;
+
+    if (wantBox && car) {
+      return {
+        role,
+        speaker,
+        message: isEngineer
+          ? `Copy Boss, box ${car.code} confirmed for this lap! Pit crew is out with ${car.nextCompound}s.`
+          : `Copy that, boxing this lap!`,
+      };
+    }
+    if (wantPush && car) {
+      return {
+        role,
+        speaker,
+        message: isEngineer
+          ? `Mode Push on ${car.code}. Battery at ${Math.round(car.ers * 100)}%, watch rear tire temps.`
+          : `Understood, pushing flat out now!`,
+      };
+    }
+    if (wantConserve && car) {
+      return {
+        role,
+        speaker,
+        message: isEngineer
+          ? `Copy, switching ${car.code} to Conserve. Tires at ${wearPct}% life.`
+          : `Copy, managing tires and lift-and-coast into Turn 1.`,
+      };
+    }
+    if (wantOverride && car) {
+      return {
+        role,
+        speaker,
+        message: isEngineer
+          ? `Override ERS armed for ${car.code} (${Math.round(car.ers * 100)}% SoC).`
+          : `Deploying Override, let's get them!`,
+      };
+    }
+    if (wantSwap && car) {
+      return {
+        role,
+        speaker,
+        message: isEngineer
+          ? `Team orders acknowledged for ${car.code}. Coordinating gap now.`
+          : `Copy team orders, I'll let them through on the straight.`,
+      };
+    }
+    if (wantStatus && car) {
+      return {
+        role,
+        speaker,
+        message: isEngineer
+          ? `${car.code} is ${gapTxt}. ${car.compound}s at ${wearPct}%, track ${Math.round(raceState.trackWetness * 100)}% wet (${raceState.weather.replace('_', ' ')}).`
+          : `Grip feels ${wearPct > 55 ? 'solid' : 'a bit sketchy now'}, currently ${gapTxt}.`,
+      };
+    }
+    return {
+      role,
+      speaker,
+      message: isEngineer
+        ? `Loud and clear, Boss. Telemetry nominal on ${car?.code || 'car'}.`
+        : `Copy that, loud and clear!`,
+    };
+  };
+
+  if (targets.d1 && c1) replies.push(makeReply('DRIVER_1', `${c1.code} (D1)`, c1, false));
+  if (targets.e1 && c1) replies.push(makeReply('ENG_1', `${getEngineerName(c1.id, 0)} (E1)`, c1, true));
+  if (targets.d2 && c2) replies.push(makeReply('DRIVER_2', `${c2.code} (D2)`, c2, false));
+  if (targets.e2 && c2) replies.push(makeReply('ENG_2', `${getEngineerName(c2.id, 1)} (E2)`, c2, true));
+
+  return { carPatches, replies };
+}
