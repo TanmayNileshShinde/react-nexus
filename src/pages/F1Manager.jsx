@@ -596,6 +596,14 @@ export default function F1Manager() {
           bestPos: playerBestPos,
         }).catch(() => {});
       }
+
+      // Advance to a random next circuit from all 78 F1 tracks
+      const otherCircuits = F1_CIRCUITS.filter((c) => c.id !== raceState.circuit.id);
+      if (otherCircuits.length > 0) {
+        const nextRandom = otherCircuits[Math.floor(Math.random() * otherCircuits.length)];
+        setSelectedCircuitId(nextRandom.id);
+        setQualyResults(null);
+      }
     }
   }, [raceState?.status, resultsCommitted]);
 
@@ -1671,7 +1679,7 @@ export default function F1Manager() {
                   cursor: 'pointer',
                 }}
               >
-                <RotateCcw size={14} /> Race Again
+                <RotateCcw size={14} /> Next GP: {selectedCircuit.name}
               </button>
               <button
                 type="button"
