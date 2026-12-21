@@ -366,6 +366,10 @@ export function stepRaceSimulation(prevState, rawDt, options = {}) {
           pitTimer: 0,
           boxThisLap: false,
           frontWingDamage: false,
+          manualOverrideUntil: 0,
+          manualPaceSet: false,
+          manualErsSet: false,
+          manualBoxSet: false,
           compound: chosenCompound,
           tireWear: 0,
           tireAge: 0,
@@ -387,31 +391,45 @@ export function stepRaceSimulation(prevState, rawDt, options = {}) {
       const lapsLeft = prevState.totalLaps - car.lap;
       const optimalDry = lapsLeft <= 7 ? 'SOFT' : lapsLeft <= 14 ? 'MEDIUM' : 'HARD';
       const wearPitThreshold = trackStatus === 'SC' || trackStatus === 'VSC' ? 0.45 : 0.68;
+      const hasManualOverride = car.isPlayer && car.manualOverrideUntil && nextRaceTime < car.manualOverrideUntil;
 
-      if (trackWetness > 0.62 && car.compound !== 'WET') {
-        boxThisLap = true;
-        nextCompound = 'WET';
-      } else if (trackWetness > 0.24 && trackWetness <= 0.62 && car.compound !== 'INTER') {
-        boxThisLap = true;
-        nextCompound = 'INTER';
-      } else if (trackWetness < 0.14 && (car.compound === 'INTER' || car.compound === 'WET')) {
-        boxThisLap = true;
-        nextCompound = optimalDry;
-      } else if ((car.frontWingDamage || car.tireWear > wearPitThreshold) && lapsLeft > 2) {
-        boxThisLap = true;
-        nextCompound = optimalDry;
+      // Respect user's manual pit/compound click in AUTO mode; otherwise AI picks optimal pit window
+      if (!(hasManualOverride && car.manualBoxSet)) {
+        if (trackWetness > 0.62 && car.compound !== 'WET') {
+          boxThisLap = true;
+          nextCompound = 'WET';
+        } else if (trackWetness > 0.24 && trackWetness <= 0.62 && car.compound !== 'INTER') {
+          boxThisLap = true;
+          nextCompound = 'INTER';
+        } else if (trackWetness < 0.14 && (car.compound === 'INTER' || car.compound === 'WET')) {
+          boxThisLap = true;
+          nextCompound = optimalDry;
+        } else if ((car.frontWingDamage || car.tireWear > wearPitThreshold) && lapsLeft > 2) {
+          boxThisLap = true;
+          nextCompound = optimalDry;
+        }
       }
 
-      if (trackStatus === 'SC' || trackStatus === 'VSC') {
+      if (hasManualOverride && car.manualPaceSet) {
+        // Keep user's chosen paceMode and let AI adjust ERS around it
+        if (!(car.manualErsSet)) {
+          if (paceMode === 'ATTACK' && car.ers > 0.25) ersMode = 'OVERTAKE';
+          else if (paceMode === 'CONSERVE') ersMode = 'HARVEST';
+          else if (car.ers < 0.22) ersMode = 'HARVEST';
+          else ersMode = 'BALANCED';
+        }
+      } else if (trackStatus === 'SC' || trackStatus === 'VSC') {
         paceMode = 'CONSERVE';
-        ersMode = 'HARVEST';
+        if (!(hasManualOverride && car.manualErsSet)) ersMode = 'HARVEST';
       } else if (car.frontWingDamage || car.tireWear > 0.65) {
         paceMode = 'CONSERVE';
-        ersMode = car.ers < 0.3 ? 'HARVEST' : 'BALANCED';
+        if (!(hasManualOverride && car.manualErsSet)) ersMode = car.ers < 0.3 ? 'HARVEST' : 'BALANCED';
       } else {
-        if (car.ers < 0.22) ersMode = 'HARVEST';
-        else if (car.ers > 0.72) ersMode = 'DEPLOY';
-        else ersMode = 'BALANCED';
+        if (!(hasManualOverride && car.manualErsSet)) {
+          if (car.ers < 0.22) ersMode = 'HARVEST';
+          else if (car.ers > 0.72) ersMode = 'DEPLOY';
+          else ersMode = 'BALANCED';
+        }
 
         if (car.isPlayer && options.autoStrategy) {
           const rankI = sortedPrev.findIndex((c) => c.id === car.id);
@@ -419,7 +437,7 @@ export function stepRaceSimulation(prevState, rawDt, options = {}) {
           const attacking = aheadC && (aheadC.totalProgress - car.totalProgress) < 0.014;
           if (attacking && car.ers > 0.35 && car.tireWear < 0.6) {
             paceMode = 'ATTACK';
-            ersMode = 'OVERTAKE';
+            if (!(hasManualOverride && car.manualErsSet)) ersMode = 'OVERTAKE';
           } else {
             paceMode = car.tireWear < 0.45 ? 'PUSH' : 'STANDARD';
           }

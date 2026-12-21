@@ -431,7 +431,21 @@ export default function F1Manager() {
       if (!prev) return prev;
       return {
         ...prev,
-        cars: prev.cars.map((c) => (c.id === targetId ? { ...c, ...choice.patch } : c)),
+        cars: prev.cars.map((c) =>
+          c.id === targetId
+            ? {
+                ...c,
+                ...choice.patch,
+                manualOverrideUntil: prev.raceTime + 25,
+                manualPaceSet: choice.patch.paceMode !== undefined ? true : c.manualPaceSet,
+                manualErsSet: choice.patch.ersMode !== undefined ? true : c.manualErsSet,
+                manualBoxSet:
+                  choice.patch.boxThisLap !== undefined || choice.patch.nextCompound !== undefined
+                    ? true
+                    : c.manualBoxSet,
+              }
+            : c
+        ),
         radioFeed: [
           {
             id: `res-${Date.now()}`,
@@ -464,7 +478,18 @@ export default function F1Manager() {
     // Apply car strategy patches & show Principal's transmission immediately
     setRaceState((prev) => {
       if (!prev) return prev;
-      const nextCars = prev.cars.map((c) => (carPatches[c.id] ? { ...c, ...carPatches[c.id] } : c));
+      const nextCars = prev.cars.map((c) =>
+        carPatches[c.id]
+          ? {
+              ...c,
+              ...carPatches[c.id],
+              manualOverrideUntil: prev.raceTime + 25,
+              manualPaceSet: carPatches[c.id].paceMode !== undefined ? true : c.manualPaceSet,
+              manualErsSet: carPatches[c.id].ersMode !== undefined ? true : c.manualPaceSet,
+              manualBoxSet: carPatches[c.id].boxThisLap !== undefined ? true : c.manualBoxSet,
+            }
+          : c
+      );
       const outgoing = {
         id: `tp-${Date.now()}`,
         lap: prev.currentLap,
@@ -574,14 +599,27 @@ export default function F1Manager() {
     }
   }, [raceState?.status, resultsCommitted]);
 
-  // Car Strategy Controls
+  // Car Strategy Controls (respected by AUTO-PILOT so AI adjusts around your clicks)
   const updateCarStrategy = (carId, patch) => {
     emitFeedback('tap');
+    lastInteractionRef.current = Date.now();
     setRaceState((prev) => {
       if (!prev) return prev;
       return {
         ...prev,
-        cars: prev.cars.map((c) => (c.id === carId ? { ...c, ...patch } : c)),
+        cars: prev.cars.map((c) =>
+          c.id === carId
+            ? {
+                ...c,
+                ...patch,
+                manualOverrideUntil: prev.raceTime + 25,
+                manualPaceSet: patch.paceMode !== undefined ? true : c.manualPaceSet,
+                manualErsSet: patch.ersMode !== undefined ? true : c.manualErsSet,
+                manualBoxSet:
+                  patch.boxThisLap !== undefined || patch.nextCompound !== undefined ? true : c.manualBoxSet,
+              }
+            : c
+        ),
       };
     });
   };
