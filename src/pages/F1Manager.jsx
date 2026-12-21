@@ -133,7 +133,7 @@ export default function F1Manager() {
 
   // Live Race State
   const [raceState, setRaceState] = useState(null);
-  const [simSpeed, setSimSpeed] = useState(1); // 0, 1, 2, 4, 8
+  const [simSpeed, setSimSpeed] = useState(1); // 0, 1, 2, 4, 8, 20
   const [cameraMode, setCameraMode] = useState('HELI'); // HELI | ONBOARD | TV | 2D
   const [focusedCarId, setFocusedCarId] = useState(null);
   const [resultsCommitted, setResultsCommitted] = useState(false);
@@ -208,7 +208,15 @@ export default function F1Manager() {
       last = now;
       setRaceState((prev) => {
         if (!prev || prev.status === 'FINISHED') return prev;
-        return stepRaceSimulation(prev, elapsedSec * simSpeed);
+        const totalDt = elapsedSec * simSpeed;
+        const subSteps = Math.max(1, Math.ceil(totalDt / 0.2));
+        const subDt = totalDt / subSteps;
+        let next = prev;
+        for (let i = 0; i < subSteps; i++) {
+          next = stepRaceSimulation(next, subDt);
+          if (next.status === 'FINISHED') break;
+        }
+        return next;
       });
     }, 50);
 
@@ -726,7 +734,7 @@ export default function F1Manager() {
           </div>
 
           <div style={{ display: 'inline-flex', background: '#111113', borderRadius: 8, padding: 3, gap: 3 }}>
-            {[0, 1, 2, 4, 8].map((spd) => (
+            {[0, 1, 2, 4, 8, 20].map((spd) => (
               <button
                 key={spd}
                 type="button"
