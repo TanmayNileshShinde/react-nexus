@@ -884,9 +884,9 @@ export default function F1Manager() {
         <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: 11, display: 'flex', flexDirection: 'column', gap: 8, height: '100%', overflowY: 'auto' }}>
           {/* Header + Master Audio Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', color: '#ecc846', fontFamily: 'ui-monospace, monospace', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', color: '#ecc846', fontFamily: 'ui-monospace, monospace', display: 'flex', alignItems: 'center', gap: 5 }}>
               <Radio size={13} />
-              <span>4-CH PIT INTERCOM</span>
+              <span>PIT RADIO</span>
             </div>
             <button
               type="button"
@@ -895,121 +895,113 @@ export default function F1Manager() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
-                padding: '3px 7px',
+                padding: '3px 8px',
                 borderRadius: 6,
                 border: '1px solid rgba(255,255,255,0.12)',
                 background: radioAudioOn ? '#16a34a' : '#27272a',
                 color: '#ffffff',
-                fontSize: 9,
+                fontSize: 9.5,
                 fontWeight: 800,
                 cursor: 'pointer',
               }}
               title="Toggle Voice Radio Audio"
             >
               {radioAudioOn ? <Volume2 size={11} /> : <VolumeX size={11} />}
-              <span>{radioAudioOn ? 'HEAR ON' : 'MUTED'}</span>
+              <span>{radioAudioOn ? 'AUDIO ON' : 'MUTED'}</span>
             </button>
           </div>
 
-          {/* 4 Individual Listen / Speak Channels */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-            {[
-              { id: 'd1', label: playerCars[0]?.code || 'DRV 1', sub: 'Driver 1' },
-              { id: 'e1', label: getEngineerName(playerCars[0]?.id, 0).split(' ').pop(), sub: 'Eng 1' },
-              { id: 'd2', label: playerCars[1]?.code || 'DRV 2', sub: 'Driver 2' },
-              { id: 'e2', label: getEngineerName(playerCars[1]?.id, 1).split(' ').pop(), sub: 'Eng 2' },
-            ].map((ch) => {
-              const selected = radioChannel === ch.id;
-              const listening = channelListen[ch.id];
-              return (
-                <div
-                  key={ch.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    borderRadius: 6,
-                    padding: '4px 6px',
-                    background: selected ? activeTeam.primary : '#1f1e1d',
-                    border: selected ? '1px solid #ecc846' : '1px solid rgba(255,255,255,0.08)',
-                  }}
-                >
+          {/* Clean Target Channel Selector + Listen Mutes */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <select
+              value={radioChannel}
+              onChange={(e) => setRadioChannel(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '7px 9px',
+                borderRadius: 8,
+                background: '#111114',
+                border: '1px solid rgba(255,255,255,0.14)',
+                color: '#f8fafc',
+                fontSize: 11.5,
+                fontWeight: 700,
+                outline: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="all">Broadcast: ALL 4 (Both Cars & Engineers)</option>
+              <option value="pair1">Car 1 Pair ({playerCars[0]?.code || 'DRV 1'} + Eng 1)</option>
+              <option value="pair2">Car 2 Pair ({playerCars[1]?.code || 'DRV 2'} + Eng 2)</option>
+              <option value="d1">Direct: {playerCars[0]?.code || 'Driver 1'} (Driver 1)</option>
+              <option value="e1">Direct: {getEngineerName(playerCars[0]?.id, 0)} (Eng 1)</option>
+              <option value="d2">Direct: {playerCars[1]?.code || 'Driver 2'} (Driver 2)</option>
+              <option value="e2">Direct: {getEngineerName(playerCars[1]?.id, 1)} (Eng 2)</option>
+              <option value="drivers">Group: Both Drivers</option>
+              <option value="engineers">Group: Both Engineers</option>
+            </select>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+              {[
+                { id: 'd1', label: playerCars[0]?.code || 'D1' },
+                { id: 'e1', label: 'ENG 1' },
+                { id: 'd2', label: playerCars[1]?.code || 'D2' },
+                { id: 'e2', label: 'ENG 2' },
+              ].map((ch) => {
+                const listening = channelListen[ch.id];
+                return (
                   <button
-                    type="button"
-                    onClick={() => setRadioChannel(ch.id)}
-                    style={{ background: 'none', border: 'none', color: '#ffffff', textAlign: 'left', cursor: 'pointer', padding: 0, flex: 1 }}
-                    title={`Speak directly to ${ch.label}`}
-                  >
-                    <div style={{ fontSize: 10, fontWeight: 900, fontFamily: 'ui-monospace, monospace' }}>{ch.label}</div>
-                    <div style={{ fontSize: 8, opacity: 0.75 }}>{ch.sub}</div>
-                  </button>
-                  <button
+                    key={ch.id}
                     type="button"
                     onClick={() => setChannelListen((prev) => ({ ...prev, [ch.id]: !prev[ch.id] }))}
                     style={{
-                      background: listening ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)',
-                      color: listening ? '#4ade80' : '#f87171',
-                      border: 'none',
-                      borderRadius: 4,
-                      padding: 3,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 4,
+                      padding: '4px 5px',
+                      borderRadius: 6,
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      background: listening ? 'rgba(34,197,94,0.14)' : '#111114',
+                      color: listening ? '#4ade80' : '#71717a',
+                      fontSize: 9.5,
+                      fontWeight: 800,
+                      fontFamily: 'ui-monospace, monospace',
                       cursor: 'pointer',
                     }}
-                    title={listening ? `Listening to ${ch.label}` : `Muted ${ch.label}`}
+                    title={listening ? `Listening to ${ch.label} (click to mute)` : `${ch.label} muted (click to listen)`}
                   >
                     <Headphones size={10} />
+                    <span>{ch.label}</span>
                   </button>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
-          {/* Pair & Group Channels */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {RADIO_CHANNELS.filter((c) => c.group === 'PAIR').map((ch) => {
-              const selected = radioChannel === ch.id;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  onClick={() => setRadioChannel(ch.id)}
-                  style={{
-                    padding: '3px 6px',
-                    borderRadius: 5,
-                    border: 'none',
-                    fontSize: 9,
-                    fontWeight: 800,
-                    fontFamily: 'ui-monospace, monospace',
-                    cursor: 'pointer',
-                    background: selected ? '#ecc846' : '#27272a',
-                    color: selected ? '#111827' : '#d4d4d8',
-                  }}
-                  title={ch.label}
-                >
-                  {ch.short}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Quick Principal Commands */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-            {['Push now', 'Conserve tires', 'Box this lap', 'Deploy ERS', 'Check gap & weather'].map((cmd) => (
+          {/* 3 Essential Quick Orders */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
+            {[
+              { label: 'PUSH', cmd: 'Push now' },
+              { label: 'CONSERVE', cmd: 'Conserve tires' },
+              { label: 'BOX', cmd: 'Box this lap' },
+            ].map((item) => (
               <button
-                key={cmd}
+                key={item.label}
                 type="button"
-                onClick={() => handleSendPrincipalRadio(cmd)}
+                onClick={() => handleSendPrincipalRadio(item.cmd)}
                 style={{
-                  padding: '3px 6px',
-                  borderRadius: 5,
+                  padding: '5px 6px',
+                  borderRadius: 6,
                   border: '1px solid rgba(255,255,255,0.1)',
                   background: '#111114',
-                  color: '#94b5c4',
-                  fontSize: 9,
-                  fontWeight: 700,
+                  color: '#e4e4e7',
+                  fontSize: 10,
+                  fontWeight: 800,
+                  fontFamily: 'ui-monospace, monospace',
                   cursor: 'pointer',
                 }}
               >
-                {cmd}
+                {item.label}
               </button>
             ))}
           </div>
