@@ -29,18 +29,25 @@ function CircuitMiniMap({ points, color = '#ecc846' }) {
   const maxZ = Math.max(...zs);
   const w = Math.max(1, maxX - minX);
   const h = Math.max(1, maxZ - minZ);
+  const scale = Math.min(134 / w, 66 / h);
+  const offsetX = (160 - w * scale) / 2;
+  const offsetY = (84 - h * scale) / 2;
 
-  const d = points
-    .map((p, idx) => {
-      const sx = 12 + ((p[0] - minX) / w) * 96;
-      const sy = 10 + ((p[2] - minZ) / h) * 52;
-      return `${idx === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`;
-    })
-    .join(' ') + ' Z';
+  const mapped = points.map((p) => [
+    offsetX + (p[0] - minX) * scale,
+    offsetY + (p[2] - minZ) * scale,
+  ]);
+  const d =
+    mapped
+      .map(([sx, sy], idx) => `${idx === 0 ? 'M' : 'L'} ${sx.toFixed(1)} ${sy.toFixed(1)}`)
+      .join(' ') + ' Z';
+  const [sfX, sfY] = mapped[0] || [80, 42];
 
   return (
-    <svg width="120" height="72" viewBox="0 0 120 72" fill="none" aria-hidden="true">
-      <path d={d} stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" opacity="0.9" />
+    <svg width="100%" height="78" viewBox="0 0 160 84" fill="none" aria-hidden="true" style={{ display: 'block' }}>
+      <path d={d} stroke="rgba(0,0,0,0.65)" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={d} stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" opacity="0.95" />
+      <circle cx={sfX} cy={sfY} r="3" fill="#e10600" stroke="#ffffff" strokeWidth="1" />
     </svg>
   );
 }
@@ -358,18 +365,25 @@ export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedC
       (c.country || '').toLowerCase().includes(q);
     if (!matchesQuery) return false;
     if (filter === '2026') return Boolean(c.current2026);
+    if (filter === 'REAL_GPS') return Boolean(c.realGps);
     if (filter === 'STREET') return (c.type || '').toLowerCase().includes('street');
     if (filter === 'HISTORIC') return !c.current2026;
     return true;
   });
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 18 }}>
-      <div style={{ background: '#18181c', borderRadius: 14, padding: 18, border: '1px solid rgba(255,255,255,0.08)', alignSelf: 'start' }}>
-        <h3 style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 800, color: '#94b5c4', textTransform: 'uppercase' }}>
-          Select 2026 Constructor
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Constructor Strip */}
+      <div className="f1-panel" style={{ padding: '16px 18px', borderRadius: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <h3 className="f1-mono" style={{ margin: 0, fontSize: 12, fontWeight: 800, color: '#94b5c4', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            2026 Constructor Roster ({effectiveTeams.length})
+          </h3>
+          <span className="f1-mono" style={{ fontSize: 11, color: activeTeam.primary, fontWeight: 800 }}>
+            ACTIVE: {activeTeam.name.toUpperCase()}
+          </span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
           {effectiveTeams.map((team) => {
             const selected = team.id === activeTeam.id;
             return (
@@ -379,49 +393,64 @@ export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedC
                 onClick={() => onSelectTeam(team.id)}
                 style={{
                   textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: 10,
+                  padding: '9px 11px',
+                  borderRadius: 9,
                   cursor: 'pointer',
-                  background: selected ? '#252427' : '#111114',
-                  border: selected ? `2px solid ${team.primary}` : '1px solid rgba(255,255,255,0.08)',
+                  background: selected ? 'rgba(255,255,255,0.06)' : '#101218',
+                  border: selected ? `1.5px solid ${team.primary}` : '1px solid rgba(255,255,255,0.08)',
                   color: '#f8fafc',
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 800, color: team.primary, fontFamily: 'ui-monospace, monospace' }}>{team.short}</div>
-                <div style={{ fontSize: 12.5, fontWeight: 700, margin: '2px 0' }}>{team.name}</div>
-                <div style={{ fontSize: 10, color: '#a1a1aa' }}>{team.drivers.map((d) => d.code).join(' / ')}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: 2, background: team.primary }} />
+                  <span className="f1-mono" style={{ fontSize: 10.5, fontWeight: 800, color: team.primary }}>{team.short}</span>
+                </div>
+                <div style={{ fontSize: 12.5, fontWeight: 700, margin: '3px 0 1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {team.name}
+                </div>
+                <div className="f1-mono" style={{ fontSize: 9.5, color: '#9ca3af' }}>
+                  {team.drivers.map((d) => d.code).join(' / ')}
+                </div>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div style={{ background: '#18181c', borderRadius: 14, padding: 18, border: '1px solid rgba(255,255,255,0.08)' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: '#94b5c4', textTransform: 'uppercase' }}>
-            All-Time F1 Circuits ({filteredCircuits.length} / {circuits.length})
-          </h3>
+      {/* Full-Width All-Time Circuits Grid */}
+      <div className="f1-panel" style={{ padding: '18px 20px', borderRadius: 12 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+          <div>
+            <h3 className="f1-display" style={{ margin: 0, fontSize: 14, fontWeight: 800, color: '#f8fafc' }}>
+              ALL-TIME F1 CIRCUITS <span style={{ color: '#ecc846' }}>({filteredCircuits.length} / {circuits.length})</span>
+            </h3>
+            <div style={{ fontSize: 11.5, color: '#9ca3af', marginTop: 2 }}>
+              40 real GPS-accurate FIA layouts + 38 classic World Championship circuits (1950–2026)
+            </div>
+          </div>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search circuit, city, or country..."
+            placeholder="Search Monza, Spa, Suzuka, Madring..."
             style={{
-              background: '#111114',
-              border: '1px solid rgba(255,255,255,0.14)',
+              background: '#0d0f14',
+              border: '1px solid rgba(255,255,255,0.16)',
               borderRadius: 8,
-              padding: '6px 10px',
+              padding: '8px 12px',
               color: '#f8fafc',
-              fontSize: 12,
-              minWidth: 210,
+              fontSize: 12.5,
+              minWidth: 250,
               outline: 'none',
             }}
           />
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
           {[
             { id: 'ALL', label: `ALL (${circuits.length})` },
             { id: '2026', label: '2026 CALENDAR' },
+            { id: 'REAL_GPS', label: 'REAL GPS TRACKS (40)' },
             { id: 'STREET', label: 'STREET CIRCUITS' },
             { id: 'HISTORIC', label: 'HISTORIC / CLASSIC' },
           ].map((tab) => (
@@ -429,23 +458,24 @@ export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedC
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
+              className="f1-mono"
               style={{
-                padding: '5px 10px',
+                padding: '6px 11px',
                 borderRadius: 6,
-                border: 'none',
-                fontSize: 10,
+                border: filter === tab.id ? '1px solid #ecc846' : '1px solid rgba(255,255,255,0.08)',
+                fontSize: 10.5,
                 fontWeight: 800,
-                fontFamily: 'ui-monospace, monospace',
                 cursor: 'pointer',
-                background: filter === tab.id ? '#ecc846' : '#111114',
-                color: filter === tab.id ? '#111114' : '#a1a1aa',
+                background: filter === tab.id ? '#ecc846' : '#101218',
+                color: filter === tab.id ? '#09090b' : '#a1a1aa',
               }}
             >
               {tab.label}
             </button>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10, maxHeight: 540, overflowY: 'auto', paddingRight: 4 }}>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(225px, 1fr))', gap: 12 }}>
           {filteredCircuits.map((c) => {
             const selected = c.id === selectedCircuitId;
             return (
@@ -455,24 +485,63 @@ export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedC
                 onClick={() => onSelectCircuit(c.id)}
                 style={{
                   textAlign: 'left',
-                  padding: '12px',
+                  padding: '12px 13px',
                   borderRadius: 10,
                   cursor: 'pointer',
-                  background: selected ? '#252427' : '#111114',
-                  border: selected ? '2px solid #ecc846' : '1px solid rgba(255,255,255,0.08)',
+                  background: selected ? 'linear-gradient(160deg, rgba(236,200,70,0.12), rgba(20,22,29,0.98))' : '#101218',
+                  border: selected ? '1.5px solid #ecc846' : '1px solid rgba(255,255,255,0.08)',
                   color: '#f8fafc',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: 800, color: '#ecc846' }}>{c.flag} {c.country}</span>
-                  <span style={{ fontSize: 10, color: '#94b5c4', fontFamily: 'ui-monospace, monospace' }}>
-                    {c.lengthKm ? `${c.lengthKm.toFixed(2)}km · ` : ''}{c.laps}L
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <span
+                    className="f1-mono"
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 800,
+                      padding: '2px 6px',
+                      borderRadius: 4,
+                      background: 'rgba(236,200,70,0.14)',
+                      color: '#ecc846',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {c.country}
                   </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                    {c.realGps && (
+                      <span
+                        className="f1-mono"
+                        style={{
+                          fontSize: 8.5,
+                          fontWeight: 800,
+                          padding: '1px 5px',
+                          borderRadius: 4,
+                          background: 'rgba(56,189,248,0.16)',
+                          color: '#38bdf8',
+                        }}
+                      >
+                        GPS
+                      </span>
+                    )}
+                    <span className="f1-mono" style={{ fontSize: 10, color: '#94b5c4' }}>
+                      {c.lengthKm ? `${c.lengthKm.toFixed(2)}km · ` : ''}{c.laps}L
+                    </span>
+                  </div>
                 </div>
-                <CircuitMiniMap points={c.points} color={selected ? '#ecc846' : '#52525b'} />
-                <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 6 }}>{c.name}</div>
-                <div style={{ fontSize: 10, color: '#a1a1aa', marginTop: 2 }}>
-                  {c.night ? 'Night GP' : 'Day GP'} · {c.type || 'Race'} · {c.racesHeld ? `${c.racesHeld} GPs` : `Rain ${Math.round(c.rainChance * 100)}%`}
+
+                <div style={{ background: 'rgba(0,0,0,0.32)', borderRadius: 8, padding: '4px 6px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                  <CircuitMiniMap points={c.points} color={selected ? '#ecc846' : c.realGps ? '#94a3b8' : '#64748b'} />
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.25 }}>{c.name}</div>
+                  <div style={{ fontSize: 10.5, color: '#9ca3af', marginTop: 2 }}>
+                    {c.night ? 'Night GP' : 'Day GP'} · {c.type || 'Race'} · {c.racesHeld ? `${c.racesHeld} GPs` : `Rain ${Math.round(c.rainChance * 100)}%`}
+                  </div>
                 </div>
               </button>
             );
