@@ -198,10 +198,43 @@ export function processPrincipalCommand({ text, channelId, raceState }) {
     };
   };
 
-  if (targets.d1 && c1) replies.push(makeReply('DRIVER_1', `${c1.code} (D1)`, c1, false));
-  if (targets.e1 && c1) replies.push(makeReply('ENG_1', `${getEngineerName(c1.id, 0)} (E1)`, c1, true));
-  if (targets.d2 && c2) replies.push(makeReply('DRIVER_2', `${c2.code} (D2)`, c2, false));
-  if (targets.e2 && c2) replies.push(makeReply('ENG_2', `${getEngineerName(c2.id, 1)} (E2)`, c2, true));
+  const targetedCount = [targets.d1 && c1, targets.e1 && c1, targets.d2 && c2, targets.e2 && c2].filter(Boolean).length;
+
+  if (targetedCount <= 1) {
+    if (targets.d1 && c1) replies.push(makeReply('DRIVER_1', `${c1.code} (D1)`, c1, false));
+    if (targets.e1 && c1) replies.push(makeReply('ENG_1', `${getEngineerName(c1.id, 0)} (E1)`, c1, true));
+    if (targets.d2 && c2) replies.push(makeReply('DRIVER_2', `${c2.code} (D2)`, c2, false));
+    if (targets.e2 && c2) replies.push(makeReply('ENG_2', `${getEngineerName(c2.id, 1)} (E2)`, c2, true));
+  } else if (channelId === 'pair1' && c1) {
+    replies.push(makeReply('ENG_1', `CAR 1 (${c1.code} + ${getEngineerName(c1.id, 0)})`, c1, true));
+  } else if (channelId === 'pair2' && c2) {
+    replies.push(makeReply('ENG_2', `CAR 2 (${c2.code} + ${getEngineerName(c2.id, 1)})`, c2, true));
+  } else {
+    // Unified team/group confirmation (1 clean card instead of 2–4 duplicate cards)
+    const r1 = c1 ? makeReply('ENG_1', c1.code, c1, channelId !== 'drivers') : null;
+    const r2 = c2 ? makeReply('ENG_2', c2.code, c2, channelId !== 'drivers') : null;
+    const speakerLabel =
+      channelId === 'drivers'
+        ? `DRIVERS (${c1?.code || 'D1'} & ${c2?.code || 'D2'})`
+        : channelId === 'engineers'
+        ? 'RACE ENGINEERS'
+        : `PIT WALL (${c1?.code || 'D1'} & ${c2?.code || 'D2'})`;
+    const combinedMsg =
+      wantBox
+        ? `Copy Boss — boxing ${c1?.code || 'Car 1'} & ${c2?.code || 'Car 2'} this lap.`
+        : wantPush
+        ? `Copy — both ${c1?.code || 'Car 1'} & ${c2?.code || 'Car 2'} pushing flat out now!`
+        : wantConserve
+        ? `Copy — both ${c1?.code || 'Car 1'} & ${c2?.code || 'Car 2'} switching to Conserve.`
+        : wantStatus && r1 && r2
+        ? `${r1.message} | ${r2.message}`
+        : r1?.message || r2?.message || 'Loud and clear, Boss!';
+    replies.push({
+      role: 'ENG_1',
+      speaker: speakerLabel,
+      message: combinedMsg,
+    });
+  }
 
   return { carPatches, replies };
 }
