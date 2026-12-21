@@ -256,15 +256,25 @@ export function clearRadioQueue() {
   }
 }
 
-export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
+export function resolveVoiceRole(role, speaker = '') {
+  const s = (speaker || '').toUpperCase();
+  if (s.includes('HANNAH') || s.includes('(E2)') || s.includes('ENG 2')) return 'ENG_2';
+  if (s.includes('ANT') || s.includes('ANTARA') || s.includes('(D2)')) return 'DRIVER_2';
+  if (s.includes('LAMBIASE') || s.includes('(E1)') || s.includes('ENG 1') || s.includes('ENGINEER')) return 'ENG_1';
+  if (s.includes('TAN') || s.includes('TANMAY') || s.includes('(D1)')) return 'DRIVER_1';
+  return role || 'ENG_1';
+}
+
+export function speakRadioMessage({ text, role = 'ENG_1', speaker = '', audioEnabled = true, queue = true }) {
   if (!audioEnabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const resolvedRole = resolveVoiceRole(role, speaker);
   if (!queue) {
     clearRadioQueue();
   } else if (speechQueue.length >= 1) {
     // Drop stale older queued comms so audio never lags behind the live lap
     speechQueue.splice(0, speechQueue.length);
   }
-  speechQueue.push({ text, role });
+  speechQueue.push({ text, role: resolvedRole });
   processSpeechQueue();
 }
 

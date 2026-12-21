@@ -47,6 +47,7 @@ import {
   generateInteractiveDriverCall,
   generateDriverEngineerBanter,
   speakRadioMessage,
+  resolveVoiceRole,
   clearRadioQueue,
   unlockRadioAudio,
 } from '../utils/f1RadioComms';
@@ -242,7 +243,7 @@ export default function F1Manager() {
       // Only speak the latest live message (or latest 2-part exchange), never replay stale backlog
       const freshItems = raceState.radioFeed.slice(0, Math.min(2, newCount)).reverse();
       freshItems.forEach((item, idx) => {
-        const role = item?.role || 'ENG_1';
+        const role = resolveVoiceRole(item?.role, item?.driver);
         if (role === 'PRINCIPAL') return;
         const allowRole =
           (role === 'DRIVER_1' && channelListen.d1) ||
@@ -251,7 +252,13 @@ export default function F1Manager() {
           (role === 'ENG_2' && channelListen.e2);
         if (!allowRole) return;
         if (radioAudioOn) {
-          speakRadioMessage({ text: item.message, role, audioEnabled: true, queue: idx > 0 });
+          speakRadioMessage({
+            text: item.message,
+            role,
+            speaker: item.driver || '',
+            audioEnabled: true,
+            queue: idx > 0,
+          });
         } else {
           playRadioChirp(soundEnabled);
         }
