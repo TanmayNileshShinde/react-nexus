@@ -57,46 +57,81 @@ export function playRadioSquelch(audioEnabled, freq = 1350) {
 }
 
 const VOICE_PROFILES = {
-  // Tanmay (Max Verstappen-style crisp, punchy tone)
+  // Tanmay (Max Verstappen-style crisp, punchy MALE voice)
   DRIVER_1: {
-    pitch: 1.03,
-    rate: 1.13,
+    pitch: 0.96,
+    rate: 1.14,
     chirp: 1480,
-    preferNames: ['ryan', 'guy', 'liam', 'christopher', 'david', 'google us english', 'mark'],
+    preferNames: ['ryan', 'mark', 'guy', 'liam', 'christopher', 'daniel', 'david'],
     gender: 'male',
   },
-  // Tanmay's Engineer (Gianpiero Lambiase - calm British/European authority)
+  // Tanmay's Engineer (Gianpiero Lambiase - calm British/European MALE voice)
   ENG_1: {
-    pitch: 0.85,
-    rate: 1.01,
+    pitch: 0.82,
+    rate: 1.00,
     chirp: 1120,
-    preferNames: ['george', 'daniel', 'google uk english male', 'arthur', 'oliver', 'mark', 'david'],
+    preferNames: ['george', 'google uk english male', 'daniel', 'david', 'mark', 'arthur', 'oliver'],
     gender: 'male',
   },
   // Antara (Female driver)
   DRIVER_2: {
-    pitch: 1.18,
+    pitch: 1.16,
     rate: 1.10,
     chirp: 1620,
-    preferNames: ['sonia', 'aria', 'jenny', 'samantha', 'google uk english female', 'zira', 'female'],
+    preferNames: ['sonia', 'aria', 'jenny', 'google uk english female', 'google us english', 'samantha', 'zira'],
     gender: 'female',
   },
   // Antara's Engineer (Hannah Schmitz - composed female race engineer)
   ENG_2: {
-    pitch: 0.96,
+    pitch: 0.98,
     rate: 1.02,
     chirp: 980,
-    preferNames: ['libby', 'hazel', 'susan', 'victoria', 'zira', 'jenny', 'female'],
+    preferNames: ['libby', 'hazel', 'zira', 'susan', 'victoria', 'google us english', 'jenny'],
     gender: 'female',
   },
   PRINCIPAL: {
-    pitch: 0.94,
+    pitch: 0.92,
     rate: 1.05,
     chirp: 1280,
     preferNames: ['david', 'mark', 'daniel', 'george'],
     gender: 'male',
   },
 };
+
+const FEMALE_VOICE_HINTS = [
+  'zira',
+  'hazel',
+  'sonia',
+  'libby',
+  'aria',
+  'jenny',
+  'samantha',
+  'victoria',
+  'susan',
+  'female',
+  'google us english',
+  'natasha',
+  'clara',
+  'ava',
+  'emma',
+  'heera',
+];
+
+const MALE_VOICE_HINTS = [
+  'david',
+  'mark',
+  'george',
+  'ryan',
+  'guy',
+  'liam',
+  'christopher',
+  'daniel',
+  'arthur',
+  'oliver',
+  'ravi',
+  'prabhat',
+  'male',
+];
 
 let cachedVoices = [];
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -120,6 +155,13 @@ export function unlockRadioAudio() {
   }
 }
 
+function isFemaleVoice(v) {
+  const n = v.name.toLowerCase();
+  if (n.includes('female')) return true;
+  if (MALE_VOICE_HINTS.some((m) => n.includes(m)) && !n.includes('female')) return false;
+  return FEMALE_VOICE_HINTS.some((h) => n.includes(h));
+}
+
 function pickVoiceForRole(role, usedVoiceNames = new Set()) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = (window.speechSynthesis.getVoices() || []).length
@@ -131,22 +173,24 @@ function pickVoiceForRole(role, usedVoiceNames = new Set()) {
   const pool = enVoices.length ? enVoices : voices;
   const profile = VOICE_PROFILES[role] || VOICE_PROFILES.ENG_1;
 
+  // Enforce strict gender separation BEFORE matching preferred names
+  const genderPool = pool.filter((v) =>
+    profile.gender === 'female' ? isFemaleVoice(v) : !isFemaleVoice(v)
+  );
+  const candidates = genderPool.length ? genderPool : pool;
+
   for (const kw of profile.preferNames) {
-    const match = pool.find(
+    const match = candidates.find(
       (v) => v.name.toLowerCase().includes(kw) && !usedVoiceNames.has(v.name)
     );
     if (match) return match;
   }
 
   for (const kw of profile.preferNames) {
-    const match = pool.find((v) => v.name.toLowerCase().includes(kw));
+    const match = candidates.find((v) => v.name.toLowerCase().includes(kw));
     if (match) return match;
   }
 
-  const femaleHints = ['zira', 'hazel', 'sonia', 'libby', 'aria', 'jenny', 'samantha', 'victoria', 'susan', 'female'];
-  const isFemaleVoice = (v) => femaleHints.some((h) => v.name.toLowerCase().includes(h));
-  const genderPool = pool.filter((v) => (profile.gender === 'female' ? isFemaleVoice(v) : !isFemaleVoice(v)));
-  const candidates = genderPool.length ? genderPool : pool;
   return candidates.find((v) => !usedVoiceNames.has(v.name)) || candidates[0];
 }
 
