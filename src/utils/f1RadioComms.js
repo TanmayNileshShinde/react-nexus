@@ -288,3 +288,83 @@ export async function askNvidiaPitWall({ text, channelId, raceState, fallbackRep
     return fallbackReplies;
   }
 }
+
+/**
+ * Proactive Interactive Driver/Engineer Callout powered by NVIDIA Nemotron.
+ * Returns { id, carId, speaker, role, message, choices: [{ label, patch, reply }] } or null.
+ */
+export async function generateInteractiveDriverCall({ raceState, situation, car, carIdx }) {
+  if (!car) return null;
+  const engName = getEngineerName(car.id, carIdx);
+  const wearPct = Math.round((1 - car.tireWear) * 100);
+  const wetPct = Math.round((raceState.trackWetness || 0) * 100);
+
+  let fallbackMsg = '';
+  let speaker = `${car.code} (D${carIdx + 1})`;
+  let role = carIdx === 0 ? 'DRIVER_1' : 'DRIVER_2';
+  let choices = [];
+
+  if (situation === 'WET_SLICKS') {
+    speaker = `${car.code} (D${carIdx + 1})`;
+    fallbackMsg = `Track is ${wetPct}% wet and slicks have zero grip — should I box for Intermediates now?`;
+    choices = [
+      { label: 'BOX FOR INTERS', patch: { boxThisLap: true, nextCompound: 'INTER' }, reply: `Copy, boxing ${car.code} for Inters this lap!` },
+      { label: 'STAY OUT', patch: { paceMode: 'CONSERVE' }, reply: `Understood, staying out on ${car.compound}s and managing.` },
+    ];
+  } else if (situation === 'TIRE_CLIFF') {
+    speaker = `${car.code} (D${carIdx + 1})`;
+    fallbackMsg = `Rear ${car.compound}s are down to ${wearPct}% — losing pace fast. Box this lap?`;
+    const nextComp = raceState.totalLaps - raceState.currentLap <= 7 ? 'SOFT' : 'HARD';
+    choices = [
+      { label: `BOX (${nextComp})`, patch: { boxThisLap: true, nextCompound: nextComp }, reply: `Copy, coming in for fresh ${nextComp}s!` },
+      { label: 'HOLD & CONSERVE', patch: { paceMode: 'CONSERVE' }, reply: `Copy, lifting and coasting to extend this stint.` },
+    ];
+  } else if (situation === 'SAFETY_CAR') {
+    speaker = `${engName} (E${carIdx + 1})`;
+    role = carIdx === 0 ? 'ENG_1' : 'ENG_2';
+    fallbackMsg = `Safety Car deployed! Cheap pit window open for ${car.code} (P${car.position}, ${wearPct}% tires).`;
+    choices = [
+      { label: 'PIT UNDER SC', patch: { boxThisLap: true, nextCompound: 'MEDIUM' }, reply: `Boxing ${car.code} under Safety Car — crew ready!` },
+      { label: 'STAY OUT (TRACK POS)', patch: {}, reply: `Holding track position with ${car.code}.` },
+    ];
+  } else {
+    speaker = `${car.code} (D${carIdx + 1})`;
+    fallbackMsg = `Right on the gearbox ahead in P${car.position} with ${Math.round(car.ers * 100)}% ERS — green light to attack?`;
+    choices = [
+      { label: 'ATTACK + ERS', patch: { paceMode: 'ATTACK', ersMode: 'OVERTAKE' }, reply: `Full send! Deploying Override ERS now!` },
+      { label: 'SAVE TIRES', patch: { paceMode: 'STANDARD', ersMode: 'BALANCED' }, reply: `Copy, settling into rhythm and saving battery.` },
+    ];
+  }
+
+  let message = fallbackMsg;
+  try {
+    const prompt = `You are ${speaker} in an F1 race at ${raceState.circuit?.name} (Lap ${raceState.currentLap}/${raceState.totalLaps}, P${car.position}, ${car.compound} ${wearPct}% life, ${wetPct}% wet, situation: ${situation}). Ask your Team Principal ONE urgent, realistic 1-sentence radio question (max 18 words) to decide strategy.`;
+    const res = await fetch('/api/nvidia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 90,
+        temperature: 0.7,
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const aiText = data?.choices?.[0]?.message?.content?.trim();
+      if (aiText) message = aiText.replace(/^["']|["']$/g, '');
+    }
+  } catch {
+    // Use crisp fallbackMsg
+  }
+
+  return {
+    id: `prompt-${Date.now()}`,
+    carId: car.id,
+    speaker,
+    role,
+    message,
+    choices,
+  };
+}

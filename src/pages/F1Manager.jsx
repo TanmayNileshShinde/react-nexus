@@ -44,6 +44,7 @@ import {
   getEngineerName,
   processPrincipalCommand,
   askNvidiaPitWall,
+  generateInteractiveDriverCall,
   speakRadioMessage,
 } from '../utils/f1RadioComms';
 import F1Manager3DViewport from '../components/F1Manager3DViewport';
@@ -143,6 +144,8 @@ export default function F1Manager() {
   const [radioChannel, setRadioChannel] = useState('all');
   const [radioAudioOn, setRadioAudioOn] = useState(true);
   const [channelListen, setChannelListen] = useState({ d1: true, e1: true, d2: true, e2: true });
+  const [interactivePrompt, setInteractivePrompt] = useState(null);
+  const lastPromptLapRef = useRef(-3);
   const [radioInput, setRadioInput] = useState('');
   const [isMicListening, setIsMicListening] = useState(false);
   const recognitionRef = useRef(null);
@@ -246,6 +249,107 @@ export default function F1Manager() {
     }
     prevRadioCountRef.current = raceState.radioFeed.length;
   }, [raceState?.radioFeed?.length, soundEnabled, radioAudioOn, channelListen]);
+
+  // Proactive Interactive Race Calls powered by NVIDIA Nemotron
+  useEffect(() => {
+    if (mode !== 'RACE' || !raceState || raceState.status !== 'RACING' || interactivePrompt) return;
+    if (raceState.currentLap - lastPromptLapRef.current < 3) return;
+
+    const playerCars = raceState.cars.filter((c) => c.isPlayer && !c.retired && !c.inPit && !c.boxThisLap);
+    if (!playerCars.length) return;
+
+    let chosenCar = null;
+    let chosenIdx = 0;
+    let situation = null;
+
+    playerCars.forEach((c, idx) => {
+      if (situation) return;
+      const isSlick = c.compound === 'SOFT' || c.compound === 'MEDIUM' || c.compound === 'HARD';
+      if (raceState.trackWetness > 0.28 && isSlick) {
+        chosenCar = c;
+        chosenIdx = idx;
+        situation = 'WET_SLICKS';
+      } else if (raceState.trackStatus === 'SC' && c.tireWear > 0.25) {
+        chosenCar = c;
+        chosenIdx = idx;
+        situation = 'SAFETY_CAR';
+      } else if (c.tireWear > 0.65 && raceState.currentLap < raceState.totalLaps - 1) {
+        chosenCar = c;
+        chosenIdx = idx;
+        situation = 'TIRE_CLIFF';
+      }
+    });
+
+    if (!situation && raceState.currentLap >= 2) {
+      const car0 = playerCars[0];
+      const ahead = raceState.cars.find((o) => o.position === car0.position - 1);
+      if (ahead && (ahead.totalProgress - car0.totalProgress) < 0.01) {
+        chosenCar = car0;
+        chosenIdx = 0;
+        situation = 'BATTLE';
+      }
+    }
+
+    if (!situation || !chosenCar) return;
+    lastPromptLapRef.current = raceState.currentLap;
+
+    let cancelled = false;
+    generateInteractiveDriverCall({
+      raceState,
+      situation,
+      car: chosenCar,
+      carIdx: chosenIdx,
+    }).then((promptObj) => {
+      if (cancelled || !promptObj) return;
+      setInteractivePrompt(promptObj);
+      setRaceState((prev) =>
+        prev
+          ? {
+              ...prev,
+              radioFeed: [
+                {
+                  id: promptObj.id,
+                  lap: prev.currentLap,
+                  driver: promptObj.speaker,
+                  role: promptObj.role,
+                  message: promptObj.message,
+                },
+                ...prev.radioFeed,
+              ].slice(0, 20),
+            }
+          : prev
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, raceState?.currentLap, raceState?.trackStatus, raceState?.trackWetness, interactivePrompt]);
+
+  const handleResolvePrompt = (choice) => {
+    if (!interactivePrompt || !raceState) return;
+    emitFeedback('tap');
+    const targetId = interactivePrompt.carId;
+    const speaker = interactivePrompt.speaker;
+    const role = interactivePrompt.role;
+    setRaceState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        cars: prev.cars.map((c) => (c.id === targetId ? { ...c, ...choice.patch } : c)),
+        radioFeed: [
+          {
+            id: `res-${Date.now()}`,
+            lap: prev.currentLap,
+            driver: speaker,
+            role,
+            message: choice.reply,
+          },
+          ...prev.radioFeed,
+        ].slice(0, 20),
+      };
+    });
+    setInteractivePrompt(null);
+  };
 
   const handleSendPrincipalRadio = async (rawText) => {
     const text = (rawText ?? radioInput).trim();
@@ -1079,6 +1183,59 @@ export default function F1Manager() {
               <Send size={13} />
             </button>
           </form>
+
+          {/* Interactive Driver / Engineer Tactical Call */}
+          {interactivePrompt && (
+            <div
+              style={{
+                padding: '9px 10px',
+                borderRadius: 9,
+                background: 'linear-gradient(135deg, rgba(236,200,70,0.16), rgba(225,6,0,0.12))',
+                border: '1.5px solid #ecc846',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 9.5, fontWeight: 900, color: '#ecc846', fontFamily: 'ui-monospace, monospace' }}>
+                  INCOMING CALL · {interactivePrompt.speaker}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setInteractivePrompt(null)}
+                  style={{ background: 'none', border: 'none', color: '#a1a1aa', fontSize: 10, cursor: 'pointer' }}
+                >
+                  ✕
+                </button>
+              </div>
+              <div style={{ fontSize: 11, color: '#f8fafc', lineHeight: 1.35 }}>
+                “{interactivePrompt.message}”
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
+                {interactivePrompt.choices.map((ch) => (
+                  <button
+                    key={ch.label}
+                    type="button"
+                    onClick={() => handleResolvePrompt(ch)}
+                    style={{
+                      padding: '6px 7px',
+                      borderRadius: 6,
+                      border: 'none',
+                      background: '#ecc846',
+                      color: '#111827',
+                      fontSize: 9.5,
+                      fontWeight: 900,
+                      fontFamily: 'ui-monospace, monospace',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {ch.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Live Radio Feed */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
