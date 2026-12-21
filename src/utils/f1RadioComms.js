@@ -235,7 +235,7 @@ function processSpeechQueue() {
     // Safety timeout in case Chrome drops onend
     setTimeout(() => {
       if (isSpeakingQueue) done();
-    }, 8000);
+    }, 4500);
 
     window.speechSynthesis.speak(utter);
   } catch {
@@ -244,18 +244,26 @@ function processSpeechQueue() {
   }
 }
 
-export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
-  if (!audioEnabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  if (!queue) {
-    speechQueue.length = 0;
-    isSpeakingQueue = false;
+export function clearRadioQueue() {
+  speechQueue.length = 0;
+  isSpeakingQueue = false;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
     } catch {
       // ignore
     }
   }
-  if (speechQueue.length >= 4) speechQueue.shift();
+}
+
+export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
+  if (!audioEnabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (!queue) {
+    clearRadioQueue();
+  } else if (speechQueue.length >= 1) {
+    // Drop stale older queued comms so audio never lags behind the live lap
+    speechQueue.splice(0, speechQueue.length);
+  }
   speechQueue.push({ text, role });
   processSpeechQueue();
 }

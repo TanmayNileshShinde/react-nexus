@@ -47,6 +47,7 @@ import {
   generateInteractiveDriverCall,
   generateDriverEngineerBanter,
   speakRadioMessage,
+  clearRadioQueue,
   unlockRadioAudio,
 } from '../utils/f1RadioComms';
 import F1Manager3DViewport from '../components/F1Manager3DViewport';
@@ -238,8 +239,9 @@ export default function F1Manager() {
     if (!raceState) return;
     const newCount = raceState.radioFeed.length - prevRadioCountRef.current;
     if (newCount > 0) {
-      const freshItems = raceState.radioFeed.slice(0, Math.min(3, newCount)).reverse();
-      freshItems.forEach((item) => {
+      // Only speak the latest live message (or latest 2-part exchange), never replay stale backlog
+      const freshItems = raceState.radioFeed.slice(0, Math.min(2, newCount)).reverse();
+      freshItems.forEach((item, idx) => {
         const role = item?.role || 'ENG_1';
         if (role === 'PRINCIPAL') return;
         const allowRole =
@@ -249,7 +251,7 @@ export default function F1Manager() {
           (role === 'ENG_2' && channelListen.e2);
         if (!allowRole) return;
         if (radioAudioOn) {
-          speakRadioMessage({ text: item.message, role, audioEnabled: true, queue: true });
+          speakRadioMessage({ text: item.message, role, audioEnabled: true, queue: idx > 0 });
         } else {
           playRadioChirp(soundEnabled);
         }
@@ -258,33 +260,41 @@ export default function F1Manager() {
     prevRadioCountRef.current = raceState.radioFeed.length;
   }, [raceState?.radioFeed?.length, soundEnabled, radioAudioOn, channelListen]);
 
-  // Periodic Live Driver <-> Race Engineer Audio Banter (every 2 laps)
+  // Periodic Live Driver <-> Race Engineer Audio Banter (skip at 8x/20x fast-forward so comms stay live)
   const lastBanterLapRef = useRef(0);
   useEffect(() => {
-    if (mode !== 'RACE' || !raceState || raceState.status !== 'RACING') return;
-    if (raceState.currentLap < 2 || raceState.currentLap - lastBanterLapRef.current < 2) return;
+    if (mode !== 'RACE' || !raceState || raceState.status !== 'RACING' || simSpeed >= 8) return;
+    if (raceState.currentLap < 2 || raceState.currentLap - lastBanterLapRef.current < 3) return;
     const playerCars = raceState.cars.filter((c) => c.isPlayer && !c.retired && !c.inPit);
     if (!playerCars.length) return;
-    lastBanterLapRef.current = raceState.currentLap;
-    const carIdx = raceState.currentLap % playerCars.length;
+    const requestLap = raceState.currentLap;
+    lastBanterLapRef.current = requestLap;
+    const carIdx = requestLap % playerCars.length;
     const car = playerCars[carIdx];
 
     let cancelled = false;
     generateDriverEngineerBanter({ raceState, car, carIdx }).then((pair) => {
       if (cancelled || !pair) return;
-      setRaceState((prev) =>
-        prev
-          ? {
-              ...prev,
-              radioFeed: [pair[1], pair[0], ...prev.radioFeed].slice(0, 20),
-            }
-          : prev
-      );
+      setRaceState((prev) => {
+        // Discard stale banter if the race has already moved more than 1 lap ahead
+        if (!prev || prev.status !== 'RACING' || prev.currentLap - requestLap > 1) return prev;
+        return {
+          ...prev,
+          radioFeed: [pair[1], pair[0], ...prev.radioFeed].slice(0, 20),
+        };
+      });
     });
     return () => {
       cancelled = true;
     };
-  }, [mode, raceState?.currentLap, raceState?.status]);
+  }, [mode, raceState?.currentLap, raceState?.status, simSpeed]);
+
+  // Clear queued audio when leaving race or finishing
+  useEffect(() => {
+    if (mode !== 'RACE' || raceState?.status === 'FINISHED') {
+      clearRadioQueue();
+    }
+  }, [mode, raceState?.status]);
 
   // Proactive Interactive Race Calls powered by NVIDIA Nemotron
   useEffect(() => {
