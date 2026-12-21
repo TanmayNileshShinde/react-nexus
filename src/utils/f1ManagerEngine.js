@@ -373,6 +373,7 @@ export function stepRaceSimulation(prevState, rawDt, options = {}) {
           compound: chosenCompound,
           tireWear: 0,
           tireAge: 0,
+          ers: 1,
           tireTemp: chosenCompound === 'INTER' || chosenCompound === 'WET' ? 72 : 85,
           lastPitDuration: Number(stopDuration),
           pitCount: car.pitCount + 1,
