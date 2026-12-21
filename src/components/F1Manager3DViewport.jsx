@@ -366,7 +366,11 @@ export default function F1Manager3DViewport({
         } else {
           sm.prog += diff * Math.min(1, dtFrame * 14);
         }
-        const targetLane = car.inPit ? -5.8 : car.laneOffset;
+        const targetLane = car.retired
+          ? (car.laneOffset >= 0 ? 4.8 : -4.8)
+          : car.inPit
+          ? -5.8
+          : car.laneOffset;
         sm.lane += (targetLane - sm.lane) * Math.min(1, dtFrame * 10);
 
         const t = ((sm.prog % 1) + 1) % 1;

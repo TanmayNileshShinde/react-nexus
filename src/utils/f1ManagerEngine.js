@@ -451,27 +451,33 @@ export function stepRaceSimulation(prevState, rawDt) {
       scMult = 0.72;
     }
 
-    // Clean Racecraft & Collision-Free Overtaking Line (no side-swapping mid-battle)
+    // Clean Racecraft: Committed Overtaking Line + Physical Blocking + Crash Risk (never jump side-to-side)
     const behindCar = rankIdx < sortedPrev.length - 1 ? sortedPrev[rankIdx + 1] : null;
-    const closeToBehind = behindCar && (car.totalProgress - behindCar.totalProgress) < 0.011;
+    const aheadOnTrack = aheadCar && !aheadCar.inPit && !aheadCar.retired;
+    const behindOnTrack = behindCar && !behindCar.inPit && !behindCar.retired;
+    const gapToAhead = aheadOnTrack ? aheadCar.totalProgress - car.totalProgress : 999;
+    const gapToBehind = behindOnTrack ? car.totalProgress - behindCar.totalProgress : 999;
+    const closeToAheadBlock = aheadOnTrack && gapToAhead < 0.015;
+    const closeToBehind = behindOnTrack && gapToBehind < 0.012;
 
     let targetLane = 0;
     if (car.totalProgress < 0.25) {
       // Hold staggered grid launch line through Turn 1
       targetLane = car.gridPosition % 2 === 0 ? -1.1 : 1.1;
-    } else if (closeToAhead) {
-      // Commit to passing on the clear side of the car ahead (full lateral clearance)
-      if (Math.abs(car.laneOffset - aheadCar.laneOffset) < 1.5) {
-        targetLane = aheadCar.laneOffset >= 0 ? -1.95 : 1.95;
+    } else if (closeToAheadBlock) {
+      // Commit to one clear passing side and NEVER flip across the car ahead mid-battle
+      if (Math.abs(car.laneOffset) >= 0.45) {
+        targetLane = car.laneOffset > 0 ? 2.05 : -2.05;
       } else {
-        targetLane = car.laneOffset >= 0 ? 1.95 : -1.95;
+        targetLane = aheadCar.laneOffset >= 0 ? -2.05 : 2.05;
       }
     } else if (closeToBehind) {
-      // Hold defensive line without weaving across the attacker
-      targetLane = car.laneOffset >= 0 ? 0.95 : -0.95;
+      // Hold steady defensive line on current side without weaving
+      targetLane = car.laneOffset >= 0 ? 1.05 : -1.05;
     }
 
-    const laneOffset = car.laneOffset + (targetLane - car.laneOffset) * Math.min(1, dt * 1.8);
+    const steerRate = closeToAheadBlock || closeToBehind ? 1.35 : 0.85;
+    const laneOffset = car.laneOffset + (targetLane - car.laneOffset) * Math.min(1, dt * steerRate);
 
     const microNoise = 1 + (Math.sin(nextRaceTime * 1.7 + car.gridPosition) * 0.004);
     const finalLps =
@@ -484,7 +490,44 @@ export function stepRaceSimulation(prevState, rawDt) {
       microNoise;
 
     const prevProg = car.totalProgress;
-    const nextProg = prevProg + Math.max(0.001, finalLps) * dt;
+    let nextProg = prevProg + Math.max(0.001, finalLps) * dt;
+
+    // Physical blocking: cannot drive through or jump over the car ahead in the same lane
+    let retired = car.retired;
+    if (aheadOnTrack && prevProg < aheadCar.totalProgress) {
+      const nextGap = aheadCar.totalProgress - nextProg;
+      const lateralSep = Math.abs(laneOffset - aheadCar.laneOffset);
+      if (nextGap < 0.0040 && lateralSep < 1.55) {
+        nextProg = Math.min(nextProg, aheadCar.totalProgress - 0.0040);
+
+        // Realistic wheel-to-wheel crash risk when pushing aggressively in tight traffic
+        if (trackStatus === 'GREEN' && car.lap >= 1 && (paceMode === 'ATTACK' || paceMode === 'PUSH')) {
+          const crashProb = (paceMode === 'ATTACK' ? 0.016 : 0.004) * dt;
+          if (Math.random() < crashProb) {
+            retired = true;
+            trackStatus = 'SC';
+            scTimer = 18;
+            events = pushEvent(events, {
+              lap: car.lap,
+              type: 'CRASH',
+              title: `CRASH: ${car.code} & ${aheadCar.code}`,
+              message: `${car.code} made heavy contact battling ${aheadCar.code} and is out! Safety Car deployed.`,
+            });
+            radioFeed = pushRadio(radioFeed, {
+              lap: car.lap,
+              driver: car.code,
+              message: `Contact! Front wing and suspension gone — I'm out!`,
+            });
+            return {
+              ...car,
+              retired: true,
+              speedKmh: 0,
+              laneOffset: laneOffset >= 0 ? 4.8 : -4.8,
+            };
+          }
+        }
+      }
+    }
 
     // Check Pit Entry (near end of lap ~0.94)
     const prevFrac = ((prevProg % 1) + 1) % 1;
@@ -577,6 +620,8 @@ export function stepRaceSimulation(prevState, rawDt) {
 
   // Re-rank cars cleanly
   const ranked = [...updatedCars].sort((a, b) => {
+    if (a.retired && !b.retired) return 1;
+    if (!a.retired && b.retired) return -1;
     if (a.finished && b.finished) return (a.finishTime || 0) - (b.finishTime || 0);
     if (a.finished) return -1;
     if (b.finished) return 1;
