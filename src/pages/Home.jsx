@@ -29,6 +29,19 @@ import { SPRING_DEFAULT, emitFeedback } from '../utils/fluidMotion';
 
 const GAMES = [
   {
+    id: 'f1manager',
+    title: 'APEX 26 F1 Manager',
+    group: 'f1',
+    badge: 'Formula 1 · 3D Pit Wall',
+    players: 'Team Principal',
+    input: 'Live Strategy',
+    engine: 'Three.js 3D WebGL',
+    desc: '2026 F1 Team Principal & Pit Wall sim with 3D WebGL cars, 78 tracks, live weather, ERS & AI Radio.',
+    path: '/f1-manager',
+    icon: Trophy,
+    color: '#ff8000',
+  },
+  {
     id: 'tictactoe',
     title: 'Tic-Tac-Toe',
     group: 'strategy',
@@ -157,19 +170,6 @@ const GAMES = [
     path: '/paddockdle-grid',
     icon: Grid,
     color: '#94b5c4',
-  },
-  {
-    id: 'f1manager',
-    title: 'APEX 26 F1 Manager',
-    group: 'f1',
-    badge: 'Formula 1 · 3D Pit Wall',
-    players: 'Team Principal',
-    input: 'Live Strategy',
-    engine: 'Three.js 3D WebGL',
-    desc: '2026 F1 Team Principal & Pit Wall sim with 3D WebGL cars, live weather, ERS & R&D.',
-    path: '/f1-manager',
-    icon: Trophy,
-    color: '#ff8000',
   },
   {
     id: 'paddockdle-career',
