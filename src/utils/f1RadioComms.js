@@ -98,9 +98,33 @@ const VOICE_PROFILES = {
   },
 };
 
+let cachedVoices = [];
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const loadVoices = () => {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
+  };
+  loadVoices();
+  window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+}
+
+export function unlockRadioAudio() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    cachedVoices = window.speechSynthesis.getVoices() || cachedVoices;
+    window.speechSynthesis.resume();
+    const silent = new SpeechSynthesisUtterance(' ');
+    silent.volume = 0;
+    window.speechSynthesis.speak(silent);
+  } catch {
+    // ignore
+  }
+}
+
 function pickVoiceForRole(role, usedVoiceNames = new Set()) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  const voices = window.speechSynthesis.getVoices() || [];
+  const voices = (window.speechSynthesis.getVoices() || []).length
+    ? window.speechSynthesis.getVoices()
+    : cachedVoices;
   if (!voices.length) return null;
 
   const enVoices = voices.filter((v) => /^en/i.test(v.lang));
@@ -114,7 +138,6 @@ function pickVoiceForRole(role, usedVoiceNames = new Set()) {
     if (match) return match;
   }
 
-  // Fallback without uniqueness restriction
   for (const kw of profile.preferNames) {
     const match = pool.find((v) => v.name.toLowerCase().includes(kw));
     if (match) return match;
@@ -127,33 +150,70 @@ function pickVoiceForRole(role, usedVoiceNames = new Set()) {
   return candidates.find((v) => !usedVoiceNames.has(v.name)) || candidates[0];
 }
 
-export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
-  const profile = VOICE_PROFILES[role] || VOICE_PROFILES.ENG_1;
-  playRadioSquelch(audioEnabled, profile.chirp);
+const speechQueue = [];
+let isSpeakingQueue = false;
 
-  if (!audioEnabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+function processSpeechQueue() {
+  if (isSpeakingQueue || !speechQueue.length) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    speechQueue.length = 0;
+    return;
+  }
+  const next = speechQueue.shift();
+  isSpeakingQueue = true;
+
+  const profile = VOICE_PROFILES[next.role] || VOICE_PROFILES.ENG_1;
+  playRadioSquelch(true, profile.chirp);
+
   try {
     window.speechSynthesis.resume();
-    if (!queue) window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
+    const utter = new SpeechSynthesisUtterance(next.text);
     const used = new Set();
-    // Keep DRIVER_1 and ENG_1 on distinct voices; DRIVER_2 and ENG_2 on distinct female voices
-    if (role === 'ENG_1') {
+    if (next.role === 'ENG_1') {
       const d1 = pickVoiceForRole('DRIVER_1');
       if (d1) used.add(d1.name);
-    } else if (role === 'ENG_2') {
+    } else if (next.role === 'ENG_2') {
       const d2 = pickVoiceForRole('DRIVER_2');
       if (d2) used.add(d2.name);
     }
-    const chosenVoice = pickVoiceForRole(role, used);
+    const chosenVoice = pickVoiceForRole(next.role, used);
     if (chosenVoice) utter.voice = chosenVoice;
     utter.pitch = profile.pitch;
     utter.rate = profile.rate;
-    utter.volume = 0.92;
+    utter.volume = 0.94;
+
+    const done = () => {
+      isSpeakingQueue = false;
+      processSpeechQueue();
+    };
+    utter.onend = done;
+    utter.onerror = done;
+    // Safety timeout in case Chrome drops onend
+    setTimeout(() => {
+      if (isSpeakingQueue) done();
+    }, 8000);
+
     window.speechSynthesis.speak(utter);
   } catch {
-    // ignore speechSynthesis errors
+    isSpeakingQueue = false;
+    processSpeechQueue();
   }
+}
+
+export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
+  if (!audioEnabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (!queue) {
+    speechQueue.length = 0;
+    isSpeakingQueue = false;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
+    }
+  }
+  if (speechQueue.length >= 4) speechQueue.shift();
+  speechQueue.push({ text, role });
+  processSpeechQueue();
 }
 
 /**
