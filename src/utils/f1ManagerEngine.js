@@ -20,7 +20,53 @@ export function formatGap(seconds) {
   return `+${mins}m${rem}s`;
 }
 
-export function createInitialRaceState(circuit, teams, playerTeamId) {
+export function simulateQualifyingSession(circuit, teams) {
+  const entries = [];
+  teams.forEach((team) => {
+    const carPerf = (team.carRating.pu * 0.36 + team.carRating.aero * 0.34 + team.carRating.chassis * 0.30);
+    team.drivers.forEach((driver) => {
+      const rating = carPerf * 0.65 + driver.pace * 0.35;
+      const q1 = circuit.baseLapSec * 0.962 - (rating - 88) * 0.22 + (Math.random() - 0.5) * 0.65;
+      entries.push({
+        driverId: driver.id,
+        code: driver.code,
+        number: driver.number,
+        name: driver.name,
+        teamId: team.id,
+        teamShort: team.short,
+        teamName: team.name,
+        primary: team.primary,
+        rating,
+        q1,
+        q2: null,
+        q3: null,
+        bestTime: q1,
+      });
+    });
+  });
+
+  // Q1 -> Top 15 advance
+  entries.sort((a, b) => a.q1 - b.q1);
+  entries.slice(0, 15).forEach((e) => {
+    e.q2 = circuit.baseLapSec * 0.958 - (e.rating - 88) * 0.22 + (Math.random() - 0.5) * 0.48;
+    e.bestTime = Math.min(e.bestTime, e.q2);
+  });
+
+  // Q2 -> Top 10 advance
+  const q2Sorted = entries.slice(0, 15).sort((a, b) => a.q2 - b.q2);
+  q2Sorted.slice(0, 10).forEach((e) => {
+    e.q3 = circuit.baseLapSec * 0.953 - (e.rating - 88) * 0.24 + (Math.random() - 0.5) * 0.42;
+    e.bestTime = Math.min(e.bestTime, e.q3);
+  });
+
+  // Final Grid Order: Q3 (1-10), Q2 (11-15), Q1 (16-22)
+  const top10 = q2Sorted.slice(0, 10).sort((a, b) => a.q3 - b.q3);
+  const mid5 = q2Sorted.slice(10, 15);
+  const bot = entries.slice(15);
+  return [...top10, ...mid5, ...bot];
+}
+
+export function createInitialRaceState(circuit, teams, playerTeamId, options = {}) {
   const startWet = Math.random() < circuit.rainChance * 0.45;
   const initialWeather = startWet ? 'LIGHT_RAIN' : 'DRY';
   const initialWetness = startWet ? 0.35 : 0.0;
@@ -39,17 +85,25 @@ export function createInitialRaceState(circuit, teams, playerTeamId) {
     });
   });
 
-  rawCars.sort((a, b) => b.qualyScore - a.qualyScore);
+  if (Array.isArray(options.gridOrder) && options.gridOrder.length > 0) {
+    const orderMap = new Map(options.gridOrder.map((id, idx) => [id, idx]));
+    rawCars.sort((a, b) => (orderMap.get(a.driver.id) ?? 99) - (orderMap.get(b.driver.id) ?? 99));
+  } else {
+    rawCars.sort((a, b) => b.qualyScore - a.qualyScore);
+  }
 
   const cars = rawCars.map((entry, gridIdx) => {
     const isPlayer = entry.team.id === playerTeamId;
-    let compound = 'MEDIUM';
-    if (startWet) {
-      compound = 'INTER';
-    } else if (gridIdx < 6) {
-      compound = gridIdx % 2 === 0 ? 'SOFT' : 'MEDIUM';
-    } else if (gridIdx > 14) {
-      compound = 'HARD';
+    const customCompound = isPlayer && options.playerCompounds?.[entry.driver.id];
+    let compound = customCompound || 'MEDIUM';
+    if (!customCompound) {
+      if (startWet) {
+        compound = 'INTER';
+      } else if (gridIdx < 6) {
+        compound = gridIdx % 2 === 0 ? 'SOFT' : 'MEDIUM';
+      } else if (gridIdx > 14) {
+        compound = 'HARD';
+      }
     }
 
     // Stagger grid spacing neatly behind start/finish

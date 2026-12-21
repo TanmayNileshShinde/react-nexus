@@ -23,7 +23,19 @@ import {
   VolumeX,
   Send,
   Headphones,
+  Calendar,
+  Users,
+  Timer,
+  Building2,
 } from 'lucide-react';
+import {
+  OfficeScreen,
+  CarsRnDScreen,
+  DriversStaffScreen,
+  CalendarScreen,
+  QualifyingScreen,
+  StandingsScreen,
+} from '../components/f1manager/F1ManagerScreens';
 import {
   RADIO_CHANNELS,
   getEngineerName,
@@ -43,6 +55,7 @@ import {
   createInitialRaceState,
   formatGap,
   formatLapTime,
+  simulateQualifyingSession,
   stepRaceSimulation,
 } from '../utils/f1ManagerEngine';
 import { useSound } from '../context/SoundContext';
@@ -106,8 +119,10 @@ export default function F1Manager() {
     }
   }, [career]);
 
-  const [hqTab, setHqTab] = useState('GARAGE'); // GARAGE | RND | STANDINGS
+  const [activeScreen, setActiveScreen] = useState('OFFICE'); // OFFICE | RND | DRIVERS | CALENDAR | QUALIFYING | STANDINGS
   const [selectedCircuitId, setSelectedCircuitId] = useState(F1_CIRCUITS[0].id);
+  const [qualyResults, setQualyResults] = useState(null);
+  const [playerCompounds, setPlayerCompounds] = useState({});
   const [mode, setMode] = useState('HQ'); // HQ | RACE
 
   // Live Race State
@@ -156,7 +171,10 @@ export default function F1Manager() {
   // Start Race Weekend
   const handleStartRace = () => {
     emitFeedback('tap');
-    const initial = createInitialRaceState(selectedCircuit, effectiveTeams, activeTeam.id);
+    const initial = createInitialRaceState(selectedCircuit, effectiveTeams, activeTeam.id, {
+      gridOrder: qualyResults?.map((r) => r.driverId),
+      playerCompounds,
+    });
     setRaceState(initial);
     const leadPlayerCar = initial.cars.find((c) => c.isPlayer);
     setFocusedCarId(leadPlayerCar?.id || initial.cars[0].id);
@@ -164,6 +182,12 @@ export default function F1Manager() {
     setResultsCommitted(false);
     prevRadioCountRef.current = initial.radioFeed.length;
     setMode('RACE');
+  };
+
+  const handleRunQualifying = () => {
+    emitFeedback('tap');
+    const res = simulateQualifyingSession(selectedCircuit, effectiveTeams);
+    setQualyResults(res);
   };
 
   // Race Simulation Loop
@@ -366,341 +390,188 @@ export default function F1Manager() {
   );
 
   // =========================================================================
-  // RENDER: TEAM PRINCIPAL HQ (PRE-RACE LOBBY)
+  // RENDER: MULTI-SCREEN F1 MANAGER APPLICATION SHELL
   // =========================================================================
   if (mode === 'HQ') {
-    const sortedConstructors = [...effectiveTeams].sort(
-      (a, b) => (career.constructorPoints[b.id] || 0) - (career.constructorPoints[a.id] || 0)
-    );
-    const allDrivers = effectiveTeams.flatMap((t) =>
-      t.drivers.map((d) => ({ ...d, teamName: t.name, teamShort: t.short, color: t.primary, pts: career.driverPoints[d.id] || 0 }))
-    ).sort((a, b) => b.pts - a.pts);
+    const NAV_ITEMS = [
+      { id: 'OFFICE', label: 'Principal Office', icon: Building2 },
+      { id: 'RND', label: 'Cars & R&D', icon: Wrench },
+      { id: 'DRIVERS', label: 'Drivers & Staff', icon: Users },
+      { id: 'CALENDAR', label: '2026 Calendar', icon: Calendar },
+      { id: 'QUALIFYING', label: 'Qualifying & Grid', icon: Timer },
+      { id: 'STANDINGS', label: 'Championship', icon: Trophy },
+    ];
 
     return (
-      <div style={{ minHeight: 'calc(100vh - 64px)', background: '#141416', color: '#e5e4de', padding: '24px 20px 48px' }}>
-        <div style={{ maxWidth: 1360, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 22 }}>
-          {/* Top Principal Header */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 16,
-              padding: '20px 24px',
-              borderRadius: 16,
-              background: 'linear-gradient(135deg, #1f1e1d 0%, #151517 100%)',
-              border: `1.5px solid ${activeTeam.primary}55`,
-              boxShadow: '0 14px 36px rgba(0,0,0,0.45)',
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                <span
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 800,
-                    letterSpacing: '0.14em',
-                    padding: '3px 9px',
-                    borderRadius: 99,
-                    background: '#ecc846',
-                    color: '#111827',
-                    fontFamily: 'ui-monospace, monospace',
-                  }}
-                >
-                  2026 FIA REGULATION ENGINE · WEBGL 3D
-                </span>
-                <span style={{ fontSize: 12, color: '#94b5c4', fontFamily: 'ui-monospace, monospace' }}>
-                  {career.racesCompleted} GPs · {career.wins} Wins · {career.podiums} Podiums
-                </span>
+      <div style={{ minHeight: 'calc(100vh - 64px)', background: '#111114', color: '#e5e4de', display: 'flex', flexWrap: 'wrap' }}>
+        {/* Persistent Left App Sidebar */}
+        <aside
+          style={{
+            width: 235,
+            flexShrink: 0,
+            background: '#16161a',
+            borderRight: '1px solid rgba(255,255,255,0.08)',
+            padding: '18px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 16,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ padding: '10px 12px', borderRadius: 10, background: '#1f1e1d', borderLeft: `4px solid ${activeTeam.primary}` }}>
+              <div style={{ fontSize: 10, fontWeight: 800, color: '#ecc846', fontFamily: 'ui-monospace, monospace' }}>
+                APEX 26 · TEAM PRINCIPAL
               </div>
-              <h1 style={{ fontSize: 'clamp(1.6rem, 3vw, 2.3rem)', fontWeight: 900, letterSpacing: '-0.03em', margin: 0 }}>
-                APEX 26 — <span style={{ color: activeTeam.primary }}>{activeTeam.name}</span>
-              </h1>
-              <p style={{ margin: '4px 0 0', fontSize: 13, color: '#a1a1aa' }}>
-                Manage your 2026 Active-Aero chassis, R&D budget, and live 3D pit-wall race strategy.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-              <div style={{ padding: '10px 16px', borderRadius: 12, background: '#111113', border: '1px solid rgba(255,255,255,0.1)' }}>
-                <div style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'ui-monospace, monospace', textTransform: 'uppercase' }}>
-                  Cost Cap Budget
-                </div>
-                <div style={{ fontSize: 20, fontWeight: 800, color: '#ecc846', fontFamily: 'ui-monospace, monospace' }}>
-                  ${career.budget}M
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleStartRace}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '14px 24px',
-                  borderRadius: 12,
-                  background: activeTeam.primary,
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: 14,
-                  letterSpacing: '0.04em',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: `0 8px 26px ${activeTeam.primary}55`,
-                }}
-              >
-                <Flag size={17} />
-                <span>GO TO RACE WEEKEND</span>
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-
-          {/* HQ Navigation Tabs */}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {[
-              { id: 'GARAGE', label: 'Team & Circuit Select', icon: Flag },
-              { id: 'RND', label: 'Car R&D & Aero Lab', icon: Wrench },
-              { id: 'STANDINGS', label: '2026 Championship', icon: Trophy },
-            ].map((t) => {
-              const Icon = t.icon;
-              const active = hqTab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => {
-                    emitFeedback('tap');
-                    setHqTab(t.id);
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '10px 16px',
-                    borderRadius: 10,
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: active ? '#ecc846' : '#1f1e1d',
-                    color: active ? '#111827' : '#e5e4de',
-                    border: active ? '1px solid #ecc846' : '1px solid rgba(255,255,255,0.1)',
-                  }}
-                >
-                  <Icon size={15} />
-                  <span>{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* TAB 1: GARAGE & CIRCUIT SELECT */}
-          {hqTab === 'GARAGE' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 20 }}>
-              {/* Constructors Grid */}
-              <div style={{ background: '#1b1b1e', borderRadius: 16, padding: 20, border: '1px solid rgba(255,255,255,0.08)' }}>
-                <h2 style={{ fontSize: 14, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#94b5c4', margin: '0 0 14px' }}>
-                  1. Select 2026 Constructor
-                </h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
-                  {effectiveTeams.map((team) => {
-                    const selected = team.id === activeTeam.id;
-                    return (
-                      <button
-                        key={team.id}
-                        type="button"
-                        onClick={() => {
-                          emitFeedback('tap');
-                          setCareer((prev) => ({ ...prev, teamId: team.id }));
-                        }}
-                        style={{
-                          textAlign: 'left',
-                          padding: '12px 14px',
-                          borderRadius: 12,
-                          cursor: 'pointer',
-                          background: selected ? '#252427' : '#141416',
-                          border: selected ? `2px solid ${team.primary}` : '1px solid rgba(255,255,255,0.08)',
-                          color: '#f8fafc',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                          <span style={{ fontSize: 11, fontWeight: 800, color: team.primary, fontFamily: 'ui-monospace, monospace' }}>
-                            {team.short}
-                          </span>
-                          <span style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'ui-monospace, monospace' }}>
-                            PU {team.carRating.pu} · AERO {team.carRating.aero}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{team.name}</div>
-                        <div style={{ fontSize: 11, color: '#a1a1aa' }}>
-                          {team.drivers.map((d) => `${d.code} #${d.number}`).join('  /  ')}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Circuits Grid */}
-              <div style={{ background: '#1b1b1e', borderRadius: 16, padding: 20, border: '1px solid rgba(255,255,255,0.08)' }}>
-                <h2 style={{ fontSize: 14, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#94b5c4', margin: '0 0 14px' }}>
-                  2. Select Grand Prix Circuit
-                </h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
-                  {F1_CIRCUITS.map((c) => {
-                    const selected = c.id === selectedCircuit.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          emitFeedback('tap');
-                          setSelectedCircuitId(c.id);
-                        }}
-                        style={{
-                          textAlign: 'left',
-                          padding: '12px 14px',
-                          borderRadius: 12,
-                          cursor: 'pointer',
-                          background: selected ? '#252427' : '#141416',
-                          border: selected ? '2px solid #ecc846' : '1px solid rgba(255,255,255,0.08)',
-                          color: '#f8fafc',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                          <span style={{ fontSize: 12, fontWeight: 800, color: '#ecc846', fontFamily: 'ui-monospace, monospace' }}>
-                            {c.flag} {c.country}
-                          </span>
-                          <span style={{ fontSize: 10, color: c.night ? '#818cf8' : '#38bdf8', fontFamily: 'ui-monospace, monospace' }}>
-                            {c.night ? 'NIGHT GP' : 'DAY GP'} · {c.laps} LAPS
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{c.name}</div>
-                        <div style={{ fontSize: 11, color: '#a1a1aa', fontFamily: 'ui-monospace, monospace' }}>
-                          Rain Risk: {Math.round(c.rainChance * 100)}% · Pit Loss: {c.pitLossSec}s
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div style={{ fontSize: 14, fontWeight: 900, marginTop: 2 }}>{activeTeam.name}</div>
+              <div style={{ fontSize: 11, color: '#94b5c4', fontFamily: 'ui-monospace, monospace', marginTop: 2 }}>
+                Budget: ${career.budget}M
               </div>
             </div>
-          )}
 
-          {/* TAB 2: CAR R&D LAB */}
-          {hqTab === 'RND' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-              {UPGRADE_MODULES.map((mod) => {
-                const level = activeTeam.carRating[mod.id];
-                const canAfford = career.budget >= mod.cost && level < mod.max;
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = activeScreen === item.id;
                 return (
-                  <div
-                    key={mod.id}
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      emitFeedback('tap');
+                      setActiveScreen(item.id);
+                    }}
                     style={{
-                      background: '#1b1b1e',
-                      borderRadius: 14,
-                      padding: 20,
-                      border: '1px solid rgba(255,255,255,0.1)',
                       display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      gap: 14,
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '10px 12px',
+                      borderRadius: 9,
+                      border: 'none',
+                      textAlign: 'left',
+                      fontSize: 13,
+                      fontWeight: active ? 800 : 600,
+                      cursor: 'pointer',
+                      background: active ? '#ecc846' : 'transparent',
+                      color: active ? '#111827' : '#d4d4d8',
                     }}
                   >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                        <Cpu size={18} color={activeTeam.primary} />
-                        <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 800, fontSize: 16, color: '#ecc846' }}>
-                          {level} / {mod.max}
-                        </span>
-                      </div>
-                      <h3 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 800 }}>{mod.name}</h3>
-                      <p style={{ margin: 0, fontSize: 12, color: '#a1a1aa', lineHeight: 1.5 }}>{mod.desc}</p>
-                      <div style={{ height: 6, borderRadius: 99, background: '#111113', marginTop: 12, overflow: 'hidden' }}>
-                        <div style={{ width: `${level}%`, height: '100%', background: activeTeam.primary }} />
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!canAfford}
-                      onClick={() => handleBuyUpgrade(mod)}
-                      style={{
-                        padding: '10px 14px',
-                        borderRadius: 10,
-                        border: 'none',
-                        fontWeight: 800,
-                        fontSize: 12,
-                        cursor: canAfford ? 'pointer' : 'not-allowed',
-                        background: canAfford ? '#ecc846' : '#27272a',
-                        color: canAfford ? '#111827' : '#71717a',
-                      }}
-                    >
-                      {level >= mod.max ? 'MAXED OUT' : `DEVELOP (+2) · $${mod.cost}M`}
-                    </button>
-                  </div>
+                    <Icon size={16} />
+                    <span>{item.label}</span>
+                  </button>
                 );
               })}
-            </div>
-          )}
+            </nav>
+          </div>
 
-          {/* TAB 3: STANDINGS */}
-          {hqTab === 'STANDINGS' && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
-              <div style={{ background: '#1b1b1e', borderRadius: 16, padding: 20, border: '1px solid rgba(255,255,255,0.08)' }}>
-                <h3 style={{ margin: '0 0 12px', fontSize: 14, color: '#ecc846', textTransform: 'uppercase' }}>
-                  Constructors&apos; Championship
-                </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {sortedConstructors.map((t, i) => (
-                    <div
-                      key={t.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        padding: '8px 12px',
-                        borderRadius: 8,
-                        background: t.id === activeTeam.id ? '#27272a' : '#141416',
-                        borderLeft: `3px solid ${t.primary}`,
-                        fontSize: 12,
-                      }}
-                    >
-                      <span><strong>P{i + 1}</strong> {t.name}</span>
-                      <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 800 }}>{career.constructorPoints[t.id] || 0} PTS</span>
-                    </div>
-                  ))}
-                </div>
+          <button
+            type="button"
+            onClick={handleStartRace}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: '12px 14px',
+              borderRadius: 10,
+              border: 'none',
+              background: activeTeam.primary,
+              color: '#ffffff',
+              fontWeight: 900,
+              fontSize: 12,
+              letterSpacing: '0.04em',
+              cursor: 'pointer',
+              boxShadow: `0 6px 20px ${activeTeam.primary}55`,
+            }}
+          >
+            <Flag size={15} />
+            <span>GO TO 3D RACE</span>
+          </button>
+        </aside>
+
+        {/* Main Screen Viewport */}
+        <main style={{ flex: 1, minWidth: 300, padding: '20px 24px 40px', overflowY: 'auto' }}>
+          <div style={{ maxWidth: 1180, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {/* Top Status Strip */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', color: '#94b5c4' }}>
+                {NAV_ITEMS.find((n) => n.id === activeScreen)?.label.toUpperCase()} · {selectedCircuit.flag} {selectedCircuit.name}
               </div>
-
-              <div style={{ background: '#1b1b1e', borderRadius: 16, padding: 20, border: '1px solid rgba(255,255,255,0.08)' }}>
-                <h3 style={{ margin: '0 0 12px', fontSize: 14, color: '#94b5c4', textTransform: 'uppercase' }}>
-                  Drivers&apos; Championship (Top 12)
-                </h3>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {allDrivers.slice(0, 12).map((d, i) => (
-                    <div
-                      key={d.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        padding: '8px 12px',
-                        borderRadius: 8,
-                        background: '#141416',
-                        borderLeft: `3px solid ${d.color}`,
-                        fontSize: 12,
-                      }}
-                    >
-                      <span><strong>P{i + 1}</strong> {d.name} <span style={{ color: '#71717a' }}>({d.teamShort})</span></span>
-                      <span style={{ fontFamily: 'ui-monospace, monospace', fontWeight: 800 }}>{d.pts} PTS</span>
-                    </div>
-                  ))}
-                </div>
+              <div style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', color: '#ecc846' }}>
+                {qualyResults ? 'QUALIFYING SET' : 'GRID: AUTO'} · {career.racesCompleted} GPs COMPLETED
               </div>
             </div>
-          )}
-        </div>
+
+            {activeScreen === 'OFFICE' && (
+              <OfficeScreen
+                activeTeam={activeTeam}
+                selectedCircuit={selectedCircuit}
+                career={career}
+                onNavigateScreen={setActiveScreen}
+                onStartQualifying={() => {
+                  handleRunQualifying();
+                  setActiveScreen('QUALIFYING');
+                }}
+                onLaunchRace={handleStartRace}
+              />
+            )}
+
+            {activeScreen === 'RND' && (
+              <CarsRnDScreen
+                activeTeam={activeTeam}
+                career={career}
+                onBuyUpgrade={handleBuyUpgrade}
+              />
+            )}
+
+            {activeScreen === 'DRIVERS' && (
+              <DriversStaffScreen
+                activeTeam={activeTeam}
+                soundEnabled={soundEnabled}
+              />
+            )}
+
+            {activeScreen === 'CALENDAR' && (
+              <CalendarScreen
+                effectiveTeams={effectiveTeams}
+                activeTeam={activeTeam}
+                circuits={F1_CIRCUITS}
+                selectedCircuitId={selectedCircuitId}
+                onSelectTeam={(id) => {
+                  emitFeedback('tap');
+                  setCareer((prev) => ({ ...prev, teamId: id }));
+                }}
+                onSelectCircuit={(id) => {
+                  emitFeedback('tap');
+                  setSelectedCircuitId(id);
+                  setQualyResults(null);
+                }}
+              />
+            )}
+
+            {activeScreen === 'QUALIFYING' && (
+              <QualifyingScreen
+                activeTeam={activeTeam}
+                selectedCircuit={selectedCircuit}
+                qualyResults={qualyResults}
+                playerCompounds={playerCompounds}
+                onRunQualifying={handleRunQualifying}
+                onSelectCompound={(driverId, compId) =>
+                  setPlayerCompounds((prev) => ({ ...prev, [driverId]: compId }))
+                }
+                onLaunchRace={handleStartRace}
+              />
+            )}
+
+            {activeScreen === 'STANDINGS' && (
+              <StandingsScreen
+                effectiveTeams={effectiveTeams}
+                activeTeam={activeTeam}
+                career={career}
+              />
+            )}
+          </div>
+        </main>
       </div>
     );
   }
