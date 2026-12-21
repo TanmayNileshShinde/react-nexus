@@ -346,9 +346,26 @@ export function DriversStaffScreen({ activeTeam, soundEnabled }) {
 }
 
 export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedCircuitId, onSelectTeam, onSelectCircuit }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('ALL');
+
+  const filteredCircuits = circuits.filter((c) => {
+    const q = query.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      (c.location || '').toLowerCase().includes(q) ||
+      (c.country || '').toLowerCase().includes(q);
+    if (!matchesQuery) return false;
+    if (filter === '2026') return Boolean(c.current2026);
+    if (filter === 'STREET') return (c.type || '').toLowerCase().includes('street');
+    if (filter === 'HISTORIC') return !c.current2026;
+    return true;
+  });
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: 18 }}>
-      <div style={{ background: '#18181c', borderRadius: 14, padding: 18, border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div style={{ background: '#18181c', borderRadius: 14, padding: 18, border: '1px solid rgba(255,255,255,0.08)', alignSelf: 'start' }}>
         <h3 style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 800, color: '#94b5c4', textTransform: 'uppercase' }}>
           Select 2026 Constructor
         </h3>
@@ -380,11 +397,56 @@ export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedC
       </div>
 
       <div style={{ background: '#18181c', borderRadius: 14, padding: 18, border: '1px solid rgba(255,255,255,0.08)' }}>
-        <h3 style={{ margin: '0 0 12px', fontSize: 13, fontWeight: 800, color: '#94b5c4', textTransform: 'uppercase' }}>
-          2026 Grand Prix Calendar
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
-          {circuits.map((c) => {
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <h3 style={{ margin: 0, fontSize: 13, fontWeight: 800, color: '#94b5c4', textTransform: 'uppercase' }}>
+            All-Time F1 Circuits ({filteredCircuits.length} / {circuits.length})
+          </h3>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search circuit, city, or country..."
+            style={{
+              background: '#111114',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: 8,
+              padding: '6px 10px',
+              color: '#f8fafc',
+              fontSize: 12,
+              minWidth: 210,
+              outline: 'none',
+            }}
+          />
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          {[
+            { id: 'ALL', label: `ALL (${circuits.length})` },
+            { id: '2026', label: '2026 CALENDAR' },
+            { id: 'STREET', label: 'STREET CIRCUITS' },
+            { id: 'HISTORIC', label: 'HISTORIC / CLASSIC' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              style={{
+                padding: '5px 10px',
+                borderRadius: 6,
+                border: 'none',
+                fontSize: 10,
+                fontWeight: 800,
+                fontFamily: 'ui-monospace, monospace',
+                cursor: 'pointer',
+                background: filter === tab.id ? '#ecc846' : '#111114',
+                color: filter === tab.id ? '#111114' : '#a1a1aa',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10, maxHeight: 540, overflowY: 'auto', paddingRight: 4 }}>
+          {filteredCircuits.map((c) => {
             const selected = c.id === selectedCircuitId;
             return (
               <button
@@ -403,12 +465,14 @@ export function CalendarScreen({ effectiveTeams, activeTeam, circuits, selectedC
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 800, color: '#ecc846' }}>{c.flag} {c.country}</span>
-                  <span style={{ fontSize: 10, color: '#94b5c4', fontFamily: 'ui-monospace, monospace' }}>{c.laps} LAPS</span>
+                  <span style={{ fontSize: 10, color: '#94b5c4', fontFamily: 'ui-monospace, monospace' }}>
+                    {c.lengthKm ? `${c.lengthKm.toFixed(2)}km · ` : ''}{c.laps}L
+                  </span>
                 </div>
                 <CircuitMiniMap points={c.points} color={selected ? '#ecc846' : '#52525b'} />
-                <div style={{ fontSize: 13, fontWeight: 700, marginTop: 6 }}>{c.name}</div>
-                <div style={{ fontSize: 10.5, color: '#a1a1aa', marginTop: 2 }}>
-                  {c.night ? 'Night GP' : 'Day GP'} · Rain {Math.round(c.rainChance * 100)}%
+                <div style={{ fontSize: 12.5, fontWeight: 700, marginTop: 6 }}>{c.name}</div>
+                <div style={{ fontSize: 10, color: '#a1a1aa', marginTop: 2 }}>
+                  {c.night ? 'Night GP' : 'Day GP'} · {c.type || 'Race'} · {c.racesHeld ? `${c.racesHeld} GPs` : `Rain ${Math.round(c.rainChance * 100)}%`}
                 </div>
               </button>
             );
