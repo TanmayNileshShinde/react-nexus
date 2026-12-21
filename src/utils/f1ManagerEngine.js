@@ -451,13 +451,27 @@ export function stepRaceSimulation(prevState, rawDt) {
       scMult = 0.72;
     }
 
-    // Dirty air / overtaking lane weave
-    let laneOffset = car.laneOffset;
-    if (closeToAhead && drsActive) {
-      laneOffset = aheadCar.laneOffset > 0 ? -1.4 : 1.4;
-    } else {
-      laneOffset += ((car.position % 2 === 0 ? -0.75 : 0.75) - laneOffset) * dt * 2.5;
+    // Clean Racecraft & Collision-Free Overtaking Line (no side-swapping mid-battle)
+    const behindCar = rankIdx < sortedPrev.length - 1 ? sortedPrev[rankIdx + 1] : null;
+    const closeToBehind = behindCar && (car.totalProgress - behindCar.totalProgress) < 0.011;
+
+    let targetLane = 0;
+    if (car.totalProgress < 0.25) {
+      // Hold staggered grid launch line through Turn 1
+      targetLane = car.gridPosition % 2 === 0 ? -1.1 : 1.1;
+    } else if (closeToAhead) {
+      // Commit to passing on the clear side of the car ahead (full lateral clearance)
+      if (Math.abs(car.laneOffset - aheadCar.laneOffset) < 1.5) {
+        targetLane = aheadCar.laneOffset >= 0 ? -1.95 : 1.95;
+      } else {
+        targetLane = car.laneOffset >= 0 ? 1.95 : -1.95;
+      }
+    } else if (closeToBehind) {
+      // Hold defensive line without weaving across the attacker
+      targetLane = car.laneOffset >= 0 ? 0.95 : -0.95;
     }
+
+    const laneOffset = car.laneOffset + (targetLane - car.laneOffset) * Math.min(1, dt * 1.8);
 
     const microNoise = 1 + (Math.sin(nextRaceTime * 1.7 + car.gridPosition) * 0.004);
     const finalLps =

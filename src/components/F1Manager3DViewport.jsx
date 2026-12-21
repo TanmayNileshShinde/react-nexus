@@ -376,15 +376,15 @@ export default function F1Manager3DViewport({
         const tanAhead = curve.getTangentAt(tAhead).normalize();
         const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
 
-        // Compute corner curvature for front-wheel steering & subtle chassis roll
-        const turnCrossY = tan.x * tanAhead.z - tan.z * tanAhead.x;
-        const targetSteer = THREE.MathUtils.clamp(turnCrossY * 3.8, -0.35, 0.35);
+        // Compute corner curvature for front-wheel steering (positive Y = left turn in Three.js)
+        const turnCrossY = tan.z * tanAhead.x - tan.x * tanAhead.z;
+        const targetSteer = THREE.MathUtils.clamp(turnCrossY * 4.2, -0.36, 0.36);
         sm.steer += (targetSteer - sm.steer) * Math.min(1, dtFrame * 12);
 
         const worldPos = pt.clone().addScaledVector(right, sm.lane);
         obj.group.position.copy(worldPos);
         obj.group.lookAt(worldPos.clone().add(tan));
-        obj.group.rotateZ(sm.steer * 0.12);
+        obj.group.rotateZ(-sm.steer * 0.1);
 
         // Spin all 4 wheels & steer front pair
         const wheelSpin = (car.speedKmh / 35) * dtFrame;
