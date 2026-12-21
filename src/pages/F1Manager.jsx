@@ -454,9 +454,14 @@ export default function F1Manager() {
         className="f1-app-root"
         style={{
           '--f1-team': activeTeam.primary,
-          minHeight: 'calc(100vh - 64px)',
+          position: 'fixed',
+          inset: 0,
+          zIndex: 65,
+          width: '100vw',
+          height: '100vh',
+          overflow: 'hidden',
           display: 'flex',
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
         }}
       >
         {/* Persistent Left App Sidebar */}
@@ -540,6 +545,25 @@ export default function F1Manager() {
               <ResetIcon size={12} />
               <span>NEW CAREER / TEAM</span>
             </button>
+            <a
+              href="/"
+              className="f1-mono"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '7px 10px',
+                borderRadius: 6,
+                background: 'transparent',
+                border: '1px solid rgba(255,255,255,0.08)',
+                color: '#71717a',
+                fontSize: 10.5,
+                textDecoration: 'none',
+                fontWeight: 700,
+              }}
+            >
+              ← EXIT TO ARCADE
+            </a>
           </div>
         </aside>
 
@@ -642,7 +666,7 @@ export default function F1Manager() {
   const flagUi = trackStatusColors[raceState?.trackStatus] || trackStatusColors.GREEN;
 
   return (
-    <div style={{ minHeight: 'calc(100vh - 64px)', background: '#0e0e11', color: '#f8fafc', padding: '12px 14px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 70, width: '100vw', height: '100vh', overflow: 'hidden', background: '#0e0e11', color: '#f8fafc', padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* TOP BROADCAST TELEMETRY BAR */}
       <div
         style={{
@@ -758,10 +782,10 @@ export default function F1Manager() {
         </div>
       </div>
 
-      {/* MAIN 3-COLUMN PIT WALL WORKSPACE */}
-      <div style={{ display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr) 280px', gap: 12, alignItems: 'stretch' }}>
+      {/* MAIN 3-COLUMN PIT WALL WORKSPACE (FULL TAB) */}
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '250px minmax(0, 1fr) 295px', gap: 12, alignItems: 'stretch' }}>
         {/* LEFT: F1 TIMING TOWER */}
-        <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 500, overflowY: 'auto' }}>
+        <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: '10px 8px', display: 'flex', flexDirection: 'column', gap: 4, height: '100%', overflowY: 'auto' }}>
           <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: '#94b5c4', padding: '0 6px 6px', borderBottom: '1px solid rgba(255,255,255,0.08)', fontFamily: 'ui-monospace, monospace' }}>
             LIVE TIMING TOWER
           </div>
@@ -829,7 +853,7 @@ export default function F1Manager() {
         </div>
 
         {/* CENTER: 3D WEBGL BROADCAST VIEWPORT */}
-        <div style={{ height: 500, position: 'relative', borderRadius: 14, border: '1px solid rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', minHeight: 360, position: 'relative', borderRadius: 14, border: '1px solid rgba(255,255,255,0.12)', overflow: 'hidden' }}>
           <F1Manager3DViewport
             raceState={raceState}
             focusedCarId={focusedCarId}
@@ -857,7 +881,7 @@ export default function F1Manager() {
         </div>
 
         {/* RIGHT: 4-CHANNEL PIT WALL INTERCOM & RACE CONTROL */}
-        <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: 11, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 500, overflowY: 'auto' }}>
+        <div style={{ background: '#16161a', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)', padding: 11, display: 'flex', flexDirection: 'column', gap: 8, height: '100%', overflowY: 'auto' }}>
           {/* Header + Master Audio Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
             <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', color: '#ecc846', fontFamily: 'ui-monospace, monospace', display: 'flex', alignItems: 'center', gap: 5 }}>
