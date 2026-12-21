@@ -45,7 +45,9 @@ function TopChromeBar() {
   const location = useLocation();
   const isHome = location.pathname === '/';
   const isPaddockRoute =
-    location.pathname.startsWith('/paddockdle') || location.pathname === '/f1-wordle';
+    location.pathname.startsWith('/paddockdle') ||
+    location.pathname === '/f1-wordle' ||
+    location.pathname === '/f1-manager';
 
   useEffect(() => {
     document.body.classList.toggle('adhoc-home-body', isHome);
