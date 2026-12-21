@@ -45,6 +45,7 @@ import {
   processPrincipalCommand,
   askNvidiaPitWall,
   generateInteractiveDriverCall,
+  generateDriverEngineerBanter,
   speakRadioMessage,
 } from '../utils/f1RadioComms';
 import F1Manager3DViewport from '../components/F1Manager3DViewport';
@@ -227,28 +228,60 @@ export default function F1Manager() {
     return () => clearInterval(interval);
   }, [mode, simSpeed, raceState?.status]);
 
-  // Radio SFX & TTS cue for incoming pit-wall transmissions
+  // Radio SFX & TTS cue for all incoming Driver <-> Engineer transmissions
   useEffect(() => {
     if (!raceState) return;
-    if (raceState.radioFeed.length > prevRadioCountRef.current) {
-      const latest = raceState.radioFeed[0];
-      const role = latest?.role || 'ENG_1';
-      const allowRole =
-        (role === 'DRIVER_1' && channelListen.d1) ||
-        (role === 'ENG_1' && channelListen.e1) ||
-        (role === 'DRIVER_2' && channelListen.d2) ||
-        (role === 'ENG_2' && channelListen.e2) ||
-        role === 'PRINCIPAL';
-      if (allowRole) {
-        if (radioAudioOn && soundEnabled) {
-          speakRadioMessage({ text: latest.message, role, audioEnabled: true, queue: true });
+    const newCount = raceState.radioFeed.length - prevRadioCountRef.current;
+    if (newCount > 0) {
+      const freshItems = raceState.radioFeed.slice(0, Math.min(3, newCount)).reverse();
+      freshItems.forEach((item, idx) => {
+        const role = item?.role || 'ENG_1';
+        if (role === 'PRINCIPAL') return;
+        const allowRole =
+          (role === 'DRIVER_1' && channelListen.d1) ||
+          (role === 'ENG_1' && channelListen.e1) ||
+          (role === 'DRIVER_2' && channelListen.d2) ||
+          (role === 'ENG_2' && channelListen.e2);
+        if (!allowRole) return;
+        if (radioAudioOn) {
+          setTimeout(() => {
+            speakRadioMessage({ text: item.message, role, audioEnabled: true, queue: true });
+          }, idx * 250);
         } else {
           playRadioChirp(soundEnabled);
         }
-      }
+      });
     }
     prevRadioCountRef.current = raceState.radioFeed.length;
   }, [raceState?.radioFeed?.length, soundEnabled, radioAudioOn, channelListen]);
+
+  // Periodic Live Driver <-> Race Engineer Audio Banter (every 2 laps)
+  const lastBanterLapRef = useRef(0);
+  useEffect(() => {
+    if (mode !== 'RACE' || !raceState || raceState.status !== 'RACING') return;
+    if (raceState.currentLap < 2 || raceState.currentLap - lastBanterLapRef.current < 2) return;
+    const playerCars = raceState.cars.filter((c) => c.isPlayer && !c.retired && !c.inPit);
+    if (!playerCars.length) return;
+    lastBanterLapRef.current = raceState.currentLap;
+    const carIdx = raceState.currentLap % playerCars.length;
+    const car = playerCars[carIdx];
+
+    let cancelled = false;
+    generateDriverEngineerBanter({ raceState, car, carIdx }).then((pair) => {
+      if (cancelled || !pair) return;
+      setRaceState((prev) =>
+        prev
+          ? {
+              ...prev,
+              radioFeed: [pair[1], pair[0], ...prev.radioFeed].slice(0, 20),
+            }
+          : prev
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, raceState?.currentLap, raceState?.status]);
 
   // Proactive Interactive Race Calls powered by NVIDIA Nemotron
   useEffect(() => {
@@ -405,14 +438,6 @@ export default function F1Manager() {
         radioFeed: [...incoming.reverse(), ...prev.radioFeed].slice(0, 20),
       };
     });
-
-    if (radioAudioOn && soundEnabled) {
-      aiReplies.forEach((r, idx) => {
-        setTimeout(() => {
-          speakRadioMessage({ text: r.message, role: r.role, audioEnabled: true, queue: true });
-        }, idx * 140);
-      });
-    }
   };
 
   const toggleVoiceMic = () => {

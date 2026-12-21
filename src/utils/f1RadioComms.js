@@ -1,6 +1,8 @@
 import { formatGap } from './f1ManagerEngine';
 
 const ENGINEER_NAMES = {
+  tan: 'Gianpiero Lambiase',
+  ant: 'Hannah Schmitz',
   nor: 'Will Joseph',
   pia: 'Tom Stallard',
   lec: 'Bryan Bozzi',
@@ -8,7 +10,6 @@ const ENGINEER_NAMES = {
   ver: 'G. Lambiase',
   law: 'Hugh Bird',
   rus: 'Marcus Dudley',
-  ant: 'Peter Bonnington',
   alo: 'Andrew Vizard',
   str: 'Ben Michell',
   sai: 'Gaetan Jego',
@@ -16,7 +17,8 @@ const ENGINEER_NAMES = {
 };
 
 export function getEngineerName(driverId, fallbackIdx) {
-  return ENGINEER_NAMES[driverId] || `Race Eng ${fallbackIdx + 1}`;
+  if (ENGINEER_NAMES[driverId]) return ENGINEER_NAMES[driverId];
+  return fallbackIdx === 0 ? 'Gianpiero Lambiase' : 'Hannah Schmitz';
 }
 
 export const RADIO_CHANNELS = [
@@ -55,28 +57,148 @@ export function playRadioSquelch(audioEnabled, freq = 1350) {
 }
 
 const VOICE_PROFILES = {
-  DRIVER_1: { pitch: 1.08, rate: 1.12, chirp: 1480 },
-  ENG_1: { pitch: 0.9, rate: 1.04, chirp: 1120 },
-  DRIVER_2: { pitch: 1.16, rate: 1.1, chirp: 1620 },
-  ENG_2: { pitch: 0.84, rate: 1.02, chirp: 980 },
-  PRINCIPAL: { pitch: 0.95, rate: 1.05, chirp: 1280 },
+  // Tanmay (Max Verstappen-style crisp, punchy tone)
+  DRIVER_1: {
+    pitch: 1.03,
+    rate: 1.13,
+    chirp: 1480,
+    preferNames: ['ryan', 'guy', 'liam', 'christopher', 'david', 'google us english', 'mark'],
+    gender: 'male',
+  },
+  // Tanmay's Engineer (Gianpiero Lambiase - calm British/European authority)
+  ENG_1: {
+    pitch: 0.85,
+    rate: 1.01,
+    chirp: 1120,
+    preferNames: ['george', 'daniel', 'google uk english male', 'arthur', 'oliver', 'mark', 'david'],
+    gender: 'male',
+  },
+  // Antara (Female driver)
+  DRIVER_2: {
+    pitch: 1.18,
+    rate: 1.10,
+    chirp: 1620,
+    preferNames: ['sonia', 'aria', 'jenny', 'samantha', 'google uk english female', 'zira', 'female'],
+    gender: 'female',
+  },
+  // Antara's Engineer (Hannah Schmitz - composed female race engineer)
+  ENG_2: {
+    pitch: 0.96,
+    rate: 1.02,
+    chirp: 980,
+    preferNames: ['libby', 'hazel', 'susan', 'victoria', 'zira', 'jenny', 'female'],
+    gender: 'female',
+  },
+  PRINCIPAL: {
+    pitch: 0.94,
+    rate: 1.05,
+    chirp: 1280,
+    preferNames: ['david', 'mark', 'daniel', 'george'],
+    gender: 'male',
+  },
 };
+
+function pickVoiceForRole(role, usedVoiceNames = new Set()) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+
+  const enVoices = voices.filter((v) => /^en/i.test(v.lang));
+  const pool = enVoices.length ? enVoices : voices;
+  const profile = VOICE_PROFILES[role] || VOICE_PROFILES.ENG_1;
+
+  for (const kw of profile.preferNames) {
+    const match = pool.find(
+      (v) => v.name.toLowerCase().includes(kw) && !usedVoiceNames.has(v.name)
+    );
+    if (match) return match;
+  }
+
+  // Fallback without uniqueness restriction
+  for (const kw of profile.preferNames) {
+    const match = pool.find((v) => v.name.toLowerCase().includes(kw));
+    if (match) return match;
+  }
+
+  const femaleHints = ['zira', 'hazel', 'sonia', 'libby', 'aria', 'jenny', 'samantha', 'victoria', 'susan', 'female'];
+  const isFemaleVoice = (v) => femaleHints.some((h) => v.name.toLowerCase().includes(h));
+  const genderPool = pool.filter((v) => (profile.gender === 'female' ? isFemaleVoice(v) : !isFemaleVoice(v)));
+  const candidates = genderPool.length ? genderPool : pool;
+  return candidates.find((v) => !usedVoiceNames.has(v.name)) || candidates[0];
+}
 
 export function speakRadioMessage({ text, role = 'ENG_1', audioEnabled = true, queue = true }) {
   const profile = VOICE_PROFILES[role] || VOICE_PROFILES.ENG_1;
   playRadioSquelch(audioEnabled, profile.chirp);
 
-  if (!audioEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (!audioEnabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
+    window.speechSynthesis.resume();
     if (!queue) window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
+    const used = new Set();
+    // Keep DRIVER_1 and ENG_1 on distinct voices; DRIVER_2 and ENG_2 on distinct female voices
+    if (role === 'ENG_1') {
+      const d1 = pickVoiceForRole('DRIVER_1');
+      if (d1) used.add(d1.name);
+    } else if (role === 'ENG_2') {
+      const d2 = pickVoiceForRole('DRIVER_2');
+      if (d2) used.add(d2.name);
+    }
+    const chosenVoice = pickVoiceForRole(role, used);
+    if (chosenVoice) utter.voice = chosenVoice;
     utter.pitch = profile.pitch;
     utter.rate = profile.rate;
-    utter.volume = 0.88;
+    utter.volume = 0.92;
     window.speechSynthesis.speak(utter);
   } catch {
     // ignore speechSynthesis errors
   }
+}
+
+/**
+ * Generates a realistic 2-way Driver <-> Race Engineer radio exchange during live racing.
+ */
+export async function generateDriverEngineerBanter({ raceState, car, carIdx }) {
+  if (!car) return null;
+  const driverRole = carIdx === 0 ? 'DRIVER_1' : 'DRIVER_2';
+  const engRole = carIdx === 0 ? 'ENG_1' : 'ENG_2';
+  const engName = getEngineerName(car.id, carIdx);
+  const wearPct = Math.round((1 - car.tireWear) * 100);
+  const gapTxt = car.position === 1 ? 'leading the race' : `P${car.position} (${formatGap(car.gapToLeaderSec)})`;
+
+  let driverLine = `Grip on these ${car.compound}s feels ${wearPct > 60 ? 'strong' : 'starting to drop'} — how's our pace?`;
+  let engLine = `Copy ${car.code}, you're ${gapTxt} with ${wearPct}% tire life. Keep hitting your apexes.`;
+
+  try {
+    const prompt = `Write a short 2-line F1 team radio exchange at ${raceState.circuit?.name} (Lap ${raceState.currentLap}/${raceState.totalLaps}). Driver ${car.code} (${gapTxt}, ${car.compound} ${wearPct}% life) speaks 1 short sentence (max 12 words), then Race Engineer ${engName} replies 1 short sentence (max 14 words). Format strictly as:\nDRIVER: ...\nENGINEER: ...`;
+    const res = await fetch('/api/nvidia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 110,
+        temperature: 0.72,
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const raw = data?.choices?.[0]?.message?.content?.trim() || '';
+      const dMatch = raw.match(/DRIVER:\s*(.+)/i);
+      const eMatch = raw.match(/ENGINEER:\s*(.+)/i);
+      if (dMatch?.[1]) driverLine = dMatch[1].trim().replace(/^["']|["']$/g, '');
+      if (eMatch?.[1]) engLine = eMatch[1].trim().replace(/^["']|["']$/g, '');
+    }
+  } catch {
+    // Use fallback lines
+  }
+
+  return [
+    { id: `banter-d-${Date.now()}`, lap: raceState.currentLap, driver: `${car.code} (D${carIdx + 1})`, role: driverRole, message: driverLine },
+    { id: `banter-e-${Date.now() + 1}`, lap: raceState.currentLap, driver: `${engName} (E${carIdx + 1})`, role: engRole, message: engLine },
+  ];
 }
 
 export function getChannelTargets(channelId) {
