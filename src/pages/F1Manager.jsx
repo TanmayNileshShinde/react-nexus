@@ -140,6 +140,8 @@ export default function F1Manager() {
   // Live Race State
   const [raceState, setRaceState] = useState(null);
   const [simSpeed, setSimSpeed] = useState(1); // 0, 1, 2, 4, 8, 20
+  const [autoStrategy, setAutoStrategy] = useState(false);
+  const lastInteractionRef = useRef(Date.now());
   const [cameraMode, setCameraMode] = useState('HELI'); // HELI | ONBOARD | TV | 2D
   const [focusedCarId, setFocusedCarId] = useState(null);
   const [resultsCommitted, setResultsCommitted] = useState(false);
@@ -195,6 +197,8 @@ export default function F1Manager() {
     const leadPlayerCar = initial.cars.find((c) => c.isPlayer);
     setFocusedCarId(leadPlayerCar?.id || initial.cars[0].id);
     setSimSpeed(1);
+    setAutoStrategy(false);
+    lastInteractionRef.current = Date.now();
     setResultsCommitted(false);
     setInteractivePrompt(null);
     lastPromptLapRef.current = -3;
@@ -225,7 +229,7 @@ export default function F1Manager() {
         const subDt = totalDt / subSteps;
         let next = prev;
         for (let i = 0; i < subSteps; i++) {
-          next = stepRaceSimulation(next, subDt);
+          next = stepRaceSimulation(next, subDt, { autoStrategy });
           if (next.status === 'FINISHED') break;
         }
         return next;
@@ -233,7 +237,46 @@ export default function F1Manager() {
     }, 50);
 
     return () => clearInterval(interval);
-  }, [mode, simSpeed, raceState?.status]);
+  }, [mode, simSpeed, autoStrategy, raceState?.status]);
+
+  // 30-second AFK Auto-Pilot Switch
+  useEffect(() => {
+    if (mode !== 'RACE' || !raceState || raceState.status !== 'RACING') return;
+    const markActive = () => {
+      lastInteractionRef.current = Date.now();
+    };
+    window.addEventListener('pointerdown', markActive, { passive: true });
+    window.addEventListener('keydown', markActive, { passive: true });
+
+    const timer = setInterval(() => {
+      if (!autoStrategy && Date.now() - lastInteractionRef.current >= 30000) {
+        setAutoStrategy(true);
+        setRaceState((prev) =>
+          prev
+            ? {
+                ...prev,
+                events: [
+                  {
+                    id: `afk-${Date.now()}`,
+                    lap: prev.currentLap,
+                    type: 'DIRECTOR',
+                    title: 'AUTO-PILOT ENGAGED (30s AFK)',
+                    message: 'Pit Wall took over optimal tire, ERS, and pit strategy for both cars.',
+                  },
+                  ...prev.events,
+                ].slice(0, 16),
+              }
+            : prev
+        );
+      }
+    }, 1000);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
+    };
+  }, [mode, raceState?.status, autoStrategy]);
 
   // Radio SFX & TTS cue for all incoming Driver <-> Engineer transmissions
   useEffect(() => {
@@ -948,6 +991,33 @@ export default function F1Manager() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              emitFeedback('tap');
+              lastInteractionRef.current = Date.now();
+              setAutoStrategy((v) => !v);
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '6px 11px',
+              borderRadius: 8,
+              border: autoStrategy ? '1px solid #4ade80' : '1px solid rgba(255,255,255,0.12)',
+              fontSize: 10.5,
+              fontWeight: 900,
+              fontFamily: 'ui-monospace, monospace',
+              cursor: 'pointer',
+              background: autoStrategy ? 'rgba(22, 163, 74, 0.25)' : '#111113',
+              color: autoStrategy ? '#4ade80' : '#a1a1aa',
+            }}
+            title="Auto-manage optimal tires, ERS, wing repairs, and pit stops for both cars (auto-engages after 30s AFK)"
+          >
+            <Cpu size={12} />
+            <span>{autoStrategy ? 'AUTO ON' : 'AUTO'}</span>
+          </button>
         </div>
       </div>
 

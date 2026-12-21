@@ -207,7 +207,7 @@ function pushRadio(feed, item) {
   return [{ ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }, ...feed].slice(0, 16);
 }
 
-export function stepRaceSimulation(prevState, rawDt) {
+export function stepRaceSimulation(prevState, rawDt, options = {}) {
   if (prevState.status === 'FINISHED') return prevState;
 
   const circuit = prevState.circuit;
@@ -377,13 +377,17 @@ export function stepRaceSimulation(prevState, rawDt) {
       return { ...car, pitTimer: nextPitTimer, speedKmh: 80 };
     }
 
-    // AI Strategy decisions (non-player cars)
+    // AI & Auto-Pilot Strategy decisions
     let paceMode = car.paceMode;
     let ersMode = car.ersMode;
     let boxThisLap = car.boxThisLap;
     let nextCompound = car.nextCompound;
 
-    if (!car.isPlayer) {
+    if (!car.isPlayer || options.autoStrategy) {
+      const lapsLeft = prevState.totalLaps - car.lap;
+      const optimalDry = lapsLeft <= 7 ? 'SOFT' : lapsLeft <= 14 ? 'MEDIUM' : 'HARD';
+      const wearPitThreshold = trackStatus === 'SC' || trackStatus === 'VSC' ? 0.45 : 0.68;
+
       if (trackWetness > 0.62 && car.compound !== 'WET') {
         boxThisLap = true;
         nextCompound = 'WET';
@@ -392,17 +396,37 @@ export function stepRaceSimulation(prevState, rawDt) {
         nextCompound = 'INTER';
       } else if (trackWetness < 0.14 && (car.compound === 'INTER' || car.compound === 'WET')) {
         boxThisLap = true;
-        nextCompound = prevState.totalLaps - car.lap < 8 ? 'SOFT' : 'MEDIUM';
-      } else if (car.tireWear > 0.72 && car.lap < prevState.totalLaps - 2) {
+        nextCompound = optimalDry;
+      } else if ((car.frontWingDamage || car.tireWear > wearPitThreshold) && lapsLeft > 2) {
         boxThisLap = true;
-        nextCompound = prevState.totalLaps - car.lap < 8 ? 'SOFT' : 'HARD';
+        nextCompound = optimalDry;
       }
 
-      if (car.ers < 0.22) ersMode = 'HARVEST';
-      else if (car.ers > 0.75) ersMode = 'DEPLOY';
-      else ersMode = 'BALANCED';
+      if (trackStatus === 'SC' || trackStatus === 'VSC') {
+        paceMode = 'CONSERVE';
+        ersMode = 'HARVEST';
+      } else if (car.frontWingDamage || car.tireWear > 0.65) {
+        paceMode = 'CONSERVE';
+        ersMode = car.ers < 0.3 ? 'HARVEST' : 'BALANCED';
+      } else {
+        if (car.ers < 0.22) ersMode = 'HARVEST';
+        else if (car.ers > 0.72) ersMode = 'DEPLOY';
+        else ersMode = 'BALANCED';
 
-      paceMode = car.tireWear > 0.65 ? 'CONSERVE' : car.position <= 5 ? 'PUSH' : 'STANDARD';
+        if (car.isPlayer && options.autoStrategy) {
+          const rankI = sortedPrev.findIndex((c) => c.id === car.id);
+          const aheadC = rankI > 0 ? sortedPrev[rankI - 1] : null;
+          const attacking = aheadC && (aheadC.totalProgress - car.totalProgress) < 0.014;
+          if (attacking && car.ers > 0.35 && car.tireWear < 0.6) {
+            paceMode = 'ATTACK';
+            ersMode = 'OVERTAKE';
+          } else {
+            paceMode = car.tireWear < 0.45 ? 'PUSH' : 'STANDARD';
+          }
+        } else {
+          paceMode = car.position <= 5 ? 'PUSH' : 'STANDARD';
+        }
+      }
     }
 
     // Car & Driver Pace Calculation
