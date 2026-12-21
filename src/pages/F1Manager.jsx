@@ -27,7 +27,10 @@ import {
   Users,
   Timer,
   Building2,
+  RotateCcw as ResetIcon,
 } from 'lucide-react';
+import '../styles/f1manager.css';
+import F1OnboardingWizard from '../components/f1manager/F1OnboardingWizard';
 import {
   OfficeScreen,
   CarsRnDScreen,
@@ -100,7 +103,10 @@ export default function F1Manager() {
       // ignore
     }
     return {
+      onboarded: false,
+      principalName: '',
       teamId: 'mclaren',
+      customTeam: null,
       budget: 145,
       upgrades: {}, // teamId -> { pu, aero, chassis, pitCrew }
       racesCompleted: 0,
@@ -142,9 +148,10 @@ export default function F1Manager() {
 
   const prevRadioCountRef = useRef(0);
 
-  // Merge career R&D upgrades onto base 2026 teams
+  // Merge career R&D upgrades & optional custom 12th team onto base 2026 teams
   const effectiveTeams = useMemo(() => {
-    return F1_2026_TEAMS.map((t) => {
+    const baseList = career.customTeam ? [...F1_2026_TEAMS, career.customTeam] : F1_2026_TEAMS;
+    return baseList.map((t) => {
       const teamUp = career.upgrades[t.id] || {};
       return {
         ...t,
@@ -156,7 +163,7 @@ export default function F1Manager() {
         },
       };
     });
-  }, [career.upgrades]);
+  }, [career.upgrades, career.customTeam]);
 
   const activeTeam = useMemo(
     () => effectiveTeams.find((t) => t.id === career.teamId) || effectiveTeams[0],
@@ -362,7 +369,10 @@ export default function F1Manager() {
   // Buy R&D Upgrade
   const handleBuyUpgrade = (mod) => {
     const currentBoost = career.upgrades[activeTeam.id]?.[mod.id] || 0;
-    const baseVal = F1_2026_TEAMS.find((t) => t.id === activeTeam.id)?.carRating[mod.id] || 85;
+    const baseTeam = (career.customTeam && career.customTeam.id === activeTeam.id)
+      ? career.customTeam
+      : F1_2026_TEAMS.find((t) => t.id === activeTeam.id);
+    const baseVal = baseTeam?.carRating[mod.id] || 85;
     if (baseVal + currentBoost >= mod.max || career.budget < mod.cost) return;
     emitFeedback('tap');
     setCareer((prev) => ({
@@ -389,6 +399,35 @@ export default function F1Manager() {
     [raceState]
   );
 
+  // Show Onboarding / Team Choice Wizard before first career start
+  if (!career.onboarded) {
+    return (
+      <F1OnboardingWizard
+        defaultPrincipalName={user?.displayName || 'Team Principal'}
+        onComplete={({ principalName, teamId, customTeam, budget }) => {
+          emitFeedback('tap');
+          setCareer({
+            onboarded: true,
+            principalName,
+            teamId,
+            customTeam,
+            budget,
+            upgrades: {},
+            racesCompleted: 0,
+            wins: 0,
+            podiums: 0,
+            constructorPoints: {},
+            driverPoints: {},
+          });
+          setQualyResults(null);
+          setPlayerCompounds({});
+          setActiveScreen('OFFICE');
+          setMode('HQ');
+        }}
+      />
+    );
+  }
+
   // =========================================================================
   // RENDER: MULTI-SCREEN F1 MANAGER APPLICATION SHELL
   // =========================================================================
@@ -403,13 +442,21 @@ export default function F1Manager() {
     ];
 
     return (
-      <div style={{ minHeight: 'calc(100vh - 64px)', background: '#111114', color: '#e5e4de', display: 'flex', flexWrap: 'wrap' }}>
+      <div
+        className="f1-app-root"
+        style={{
+          '--f1-team': activeTeam.primary,
+          minHeight: 'calc(100vh - 64px)',
+          display: 'flex',
+          flexWrap: 'wrap',
+        }}
+      >
         {/* Persistent Left App Sidebar */}
         <aside
           style={{
-            width: 235,
+            width: 245,
             flexShrink: 0,
-            background: '#16161a',
+            background: 'rgba(12, 14, 20, 0.96)',
             borderRight: '1px solid rgba(255,255,255,0.08)',
             padding: '18px 14px',
             display: 'flex',
@@ -418,18 +465,20 @@ export default function F1Manager() {
             gap: 16,
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: '#1f1e1d', borderLeft: `4px solid ${activeTeam.primary}` }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: '#ecc846', fontFamily: 'ui-monospace, monospace' }}>
-                APEX 26 · TEAM PRINCIPAL
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="f1-panel f1-panel-team" style={{ padding: '12px 14px' }}>
+              <div className="f1-mono" style={{ fontSize: 9.5, fontWeight: 800, color: '#ecc846' }}>
+                {(career.principalName || 'TEAM PRINCIPAL').toUpperCase()}
               </div>
-              <div style={{ fontSize: 14, fontWeight: 900, marginTop: 2 }}>{activeTeam.name}</div>
-              <div style={{ fontSize: 11, color: '#94b5c4', fontFamily: 'ui-monospace, monospace', marginTop: 2 }}>
-                Budget: ${career.budget}M
+              <div className="f1-display" style={{ fontSize: 13.5, fontWeight: 900, marginTop: 3 }}>
+                {activeTeam.name}
+              </div>
+              <div className="f1-mono" style={{ fontSize: 11, color: '#94b5c4', marginTop: 4 }}>
+                BUDGET: <strong style={{ color: '#ecc846' }}>${career.budget}M</strong>
               </div>
             </div>
 
-            <nav style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = activeScreen === item.id;
@@ -441,22 +490,9 @@ export default function F1Manager() {
                       emitFeedback('tap');
                       setActiveScreen(item.id);
                     }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      padding: '10px 12px',
-                      borderRadius: 9,
-                      border: 'none',
-                      textAlign: 'left',
-                      fontSize: 13,
-                      fontWeight: active ? 800 : 600,
-                      cursor: 'pointer',
-                      background: active ? '#ecc846' : 'transparent',
-                      color: active ? '#111827' : '#d4d4d8',
-                    }}
+                    className={`f1-nav-item ${active ? 'active' : ''}`}
                   >
-                    <Icon size={16} />
+                    <Icon size={16} color={active ? '#e10600' : undefined} />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -464,40 +500,50 @@ export default function F1Manager() {
             </nav>
           </div>
 
-          <button
-            type="button"
-            onClick={handleStartRace}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              padding: '12px 14px',
-              borderRadius: 10,
-              border: 'none',
-              background: activeTeam.primary,
-              color: '#ffffff',
-              fontWeight: 900,
-              fontSize: 12,
-              letterSpacing: '0.04em',
-              cursor: 'pointer',
-              boxShadow: `0 6px 20px ${activeTeam.primary}55`,
-            }}
-          >
-            <Flag size={15} />
-            <span>GO TO 3D RACE</span>
-          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <button
+              type="button"
+              onClick={handleStartRace}
+              className="f1-btn-primary"
+              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            >
+              <Flag size={15} />
+              <span>GO TO 3D RACE</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCareer((prev) => ({ ...prev, onboarded: false }))}
+              className="f1-mono"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                padding: '8px 10px',
+                borderRadius: 6,
+                background: 'rgba(255,255,255,0.04)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                color: '#9ca3af',
+                fontSize: 10.5,
+                cursor: 'pointer',
+              }}
+            >
+              <ResetIcon size={12} />
+              <span>NEW CAREER / TEAM</span>
+            </button>
+          </div>
         </aside>
 
         {/* Main Screen Viewport */}
-        <main style={{ flex: 1, minWidth: 300, padding: '20px 24px 40px', overflowY: 'auto' }}>
+        <main className="f1-scroll" style={{ flex: 1, minWidth: 300, padding: '20px 26px 44px', overflowY: 'auto' }}>
           <div style={{ maxWidth: 1180, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
             {/* Top Status Strip */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', color: '#94b5c4' }}>
-                {NAV_ITEMS.find((n) => n.id === activeScreen)?.label.toUpperCase()} · {selectedCircuit.flag} {selectedCircuit.name}
+              <div className="f1-display" style={{ fontSize: 13, color: '#f4f4f6' }}>
+                {NAV_ITEMS.find((n) => n.id === activeScreen)?.label.toUpperCase()} <span style={{ color: '#e10600' }}>/</span> {selectedCircuit.flag} {selectedCircuit.name}
               </div>
-              <div style={{ fontSize: 12, fontFamily: 'ui-monospace, monospace', color: '#ecc846' }}>
+              <div className="f1-mono" style={{ fontSize: 11, color: '#ecc846' }}>
                 {qualyResults ? 'QUALIFYING SET' : 'GRID: AUTO'} · {career.racesCompleted} GPs COMPLETED
               </div>
             </div>

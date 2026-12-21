@@ -18,6 +18,7 @@ import {
 import { TIRE_COMPOUNDS, UPGRADE_MODULES } from '../../utils/f1ManagerData';
 import { formatLapTime } from '../../utils/f1ManagerEngine';
 import { getEngineerName, speakRadioMessage } from '../../utils/f1RadioComms';
+import F1CarShowroom3D from './F1CarShowroom3D';
 
 function CircuitMiniMap({ points, color = '#ecc846' }) {
   const xs = points.map((p) => p[0]);
@@ -75,14 +76,12 @@ export function OfficeScreen({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Hero Next Race Briefing */}
       <div
+        className="f1-panel f1-panel-team"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
           gap: 16,
           padding: 22,
-          borderRadius: 16,
-          background: 'linear-gradient(135deg, #1b1b1f 0%, #131316 100%)',
-          border: `1.5px solid ${activeTeam.primary}66`,
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
@@ -220,13 +219,22 @@ export function OfficeScreen({
 export function CarsRnDScreen({ activeTeam, career, onBuyUpgrade }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, background: '#18181c', padding: '16px 20px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.08)' }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>2026 Car Development & Aero Lab</h2>
-          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#a1a1aa' }}>Upgrade Power Unit, Active Aero, Chassis, and Pit Crew for {activeTeam.name}</p>
-        </div>
-        <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 18, fontWeight: 900, color: '#ecc846' }}>
-          BUDGET: ${career.budget}M
+      <div className="f1-panel f1-panel-team" style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) 1.2fr', gap: 16, padding: 18, alignItems: 'center' }}>
+        <F1CarShowroom3D
+          primary={activeTeam.primary}
+          secondary={activeTeam.secondary}
+          accent={activeTeam.accent}
+          height={210}
+        />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <span className="f1-mono" style={{ fontSize: 10, color: '#ecc846', fontWeight: 800 }}>2026 TECHNICAL DIRECTIVE</span>
+          <h2 className="f1-display" style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>Car Development & Aero Lab</h2>
+          <p style={{ margin: 0, fontSize: 13, color: '#a1a1aa' }}>
+            Upgrade Power Unit (50/50 Hybrid), Active Aero, Chassis, and Pit Crew for <strong style={{ color: activeTeam.primary }}>{activeTeam.name}</strong>.
+          </p>
+          <div className="f1-mono" style={{ fontSize: 20, fontWeight: 900, color: '#ecc846' }}>
+            COST CAP BUDGET: ${career.budget}M
+          </div>
         </div>
       </div>
 
