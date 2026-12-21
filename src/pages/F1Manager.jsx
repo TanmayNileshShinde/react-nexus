@@ -488,6 +488,7 @@ export default function F1Manager() {
       const nextTeamPts = { ...career.constructorPoints };
       let playerBestPos = 99;
       let playerTotalPts = 0;
+      let playerPodiumCount = 0;
 
       raceState.cars.forEach((car) => {
         const pts = car.pointsEarned || 0;
@@ -495,6 +496,9 @@ export default function F1Manager() {
         nextTeamPts[car.teamId] = (nextTeamPts[car.teamId] || 0) + pts;
         if (car.isPlayer) {
           playerBestPos = Math.min(playerBestPos, car.position);
+          if (!car.retired && car.position <= 3) {
+            playerPodiumCount += 1;
+          }
           playerTotalPts += pts;
         }
       });
@@ -505,7 +509,7 @@ export default function F1Manager() {
         budget: prev.budget + bonusBudget,
         racesCompleted: prev.racesCompleted + 1,
         wins: prev.wins + (playerBestPos === 1 ? 1 : 0),
-        podiums: prev.podiums + (playerBestPos <= 3 ? 1 : 0),
+        podiums: prev.podiums + playerPodiumCount,
         driverPoints: nextDriverPts,
         constructorPoints: nextTeamPts,
       }));
