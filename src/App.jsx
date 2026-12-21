@@ -13,6 +13,7 @@ import F1HigherLower from './pages/F1HigherLower';
 import F1PaddockClassic from './pages/F1PaddockClassic';
 import F1PaddockGrid from './pages/F1PaddockGrid';
 import F1PaddockCareer from './pages/F1PaddockCareer';
+import F1Manager from './pages/F1Manager';
 import Neon2048 from './pages/Neon2048';
 import { SoundProvider } from './context/SoundContext';
 import { AuthProvider } from './context/AuthContext';
@@ -37,6 +38,7 @@ const ROUTE_TITLES = {
   '/f1-wordle': 'PaddockDle F1',
   '/paddockdle-grid': 'Paddock Grid',
   '/paddockdle-career': 'Paddock Career',
+  '/f1-manager': 'APEX 26 · F1 Manager',
 };
 
 function TopChromeBar() {
@@ -104,6 +106,7 @@ function App() {
               <Route path="/f1-wordle" element={<F1PaddockClassic />} />
               <Route path="/paddockdle-grid" element={<F1PaddockGrid />} />
               <Route path="/paddockdle-career" element={<F1PaddockCareer />} />
+              <Route path="/f1-manager" element={<F1Manager />} />
               <Route path="/type" element={<TypingMaster />} />
               <Route path="/2048" element={<Neon2048 />} />
               <Route path="*" element={<Navigate to="/" replace />} />
