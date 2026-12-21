@@ -944,6 +944,11 @@ export default function F1Manager() {
                       DRS
                     </span>
                   )}
+                  {car.frontWingDamage && (
+                    <span style={{ fontSize: 8, padding: '1px 3px', borderRadius: 3, background: '#dc2626', color: '#fff', fontWeight: 800 }}>
+                      WING
+                    </span>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -147,6 +147,7 @@ export function createInitialRaceState(circuit, teams, playerTeamId, options = {
 
       // Pit state
       boxThisLap: false,
+      frontWingDamage: false,
       nextCompound: startWet ? 'INTER' : 'HARD',
       inPit: false,
       pitTimer: 0,
@@ -344,18 +345,19 @@ export function stepRaceSimulation(prevState, rawDt) {
       const nextPitTimer = car.pitTimer - dt;
       if (nextPitTimer <= 0) {
         const chosenCompound = car.nextCompound || 'MEDIUM';
-        const stopDuration = (2.15 + (100 - car.carRating.pitCrew) * 0.045 + Math.random() * 0.45).toFixed(2);
+        const wingFixSec = car.frontWingDamage ? 1.8 : 0;
+        const stopDuration = (2.15 + wingFixSec + (100 - car.carRating.pitCrew) * 0.045 + Math.random() * 0.45).toFixed(2);
         if (car.isPlayer) {
           events = pushEvent(events, {
             lap: car.lap,
             type: 'PIT',
-            title: `${car.code} BOXED (${stopDuration}s)`,
-            message: `Fitted fresh ${TIRE_COMPOUNDS[chosenCompound].label} tires. Rejoining track.`,
+            title: `${car.code} BOXED (${stopDuration}s${car.frontWingDamage ? ' · +WING' : ''})`,
+            message: `Fitted fresh ${TIRE_COMPOUNDS[chosenCompound].label} tires${car.frontWingDamage ? ' and replaced damaged front wing' : ''}. Rejoining track.`,
           });
           radioFeed = pushRadio(radioFeed, {
             lap: car.lap,
             driver: car.code,
-            message: `Out of the pits on ${TIRE_COMPOUNDS[chosenCompound].label}s (${stopDuration}s stop). Push out-lap!`,
+            message: `Out of the pits on ${TIRE_COMPOUNDS[chosenCompound].label}s (${stopDuration}s${car.frontWingDamage ? ', new nose fitted' : ''}). Push out-lap!`,
           });
         }
         return {
@@ -363,6 +365,7 @@ export function stepRaceSimulation(prevState, rawDt) {
           inPit: false,
           pitTimer: 0,
           boxThisLap: false,
+          frontWingDamage: false,
           compound: chosenCompound,
           tireWear: 0,
           tireAge: 0,
@@ -479,11 +482,12 @@ export function stepRaceSimulation(prevState, rawDt) {
     const steerRate = closeToAheadBlock || closeToBehind ? 1.35 : 0.85;
     const laneOffset = car.laneOffset + (targetLane - car.laneOffset) * Math.min(1, dt * steerRate);
 
+    const wingPenalty = car.frontWingDamage ? 0.055 : 0;
     const microNoise = 1 + (Math.sin(nextRaceTime * 1.7 + car.gridPosition) * 0.004);
     const finalLps =
       baseLps *
       ratingFactor *
-      (gripFactor - wetPenalty) *
+      (gripFactor - wetPenalty - wingPenalty) *
       paceCfg.paceMult *
       (1 + activeErsBoost + drsBoost) *
       scMult *
@@ -493,37 +497,54 @@ export function stepRaceSimulation(prevState, rawDt) {
     let nextProg = prevProg + Math.max(0.001, finalLps) * dt;
 
     // Physical blocking: cannot drive through or jump over the car ahead in the same lane
-    let retired = car.retired;
+    let frontWingDamage = Boolean(car.frontWingDamage);
+    const alreadyRetired = prevState.cars.some((c) => c.retired);
     if (aheadOnTrack && prevProg < aheadCar.totalProgress) {
       const nextGap = aheadCar.totalProgress - nextProg;
       const lateralSep = Math.abs(laneOffset - aheadCar.laneOffset);
       if (nextGap < 0.0040 && lateralSep < 1.55) {
         nextProg = Math.min(nextProg, aheadCar.totalProgress - 0.0040);
 
-        // Realistic wheel-to-wheel crash risk when pushing aggressively in tight traffic
+        // Realistic wheel-to-wheel contact: front wing damage (fixable in pits) or max 1 AI crash per race
         if (trackStatus === 'GREEN' && car.lap >= 1 && (paceMode === 'ATTACK' || paceMode === 'PUSH')) {
-          const crashProb = (paceMode === 'ATTACK' ? 0.016 : 0.004) * dt;
-          if (Math.random() < crashProb) {
-            retired = true;
-            trackStatus = 'SC';
-            scTimer = 18;
-            events = pushEvent(events, {
-              lap: car.lap,
-              type: 'CRASH',
-              title: `CRASH: ${car.code} & ${aheadCar.code}`,
-              message: `${car.code} made heavy contact battling ${aheadCar.code} and is out! Safety Car deployed.`,
-            });
-            radioFeed = pushRadio(radioFeed, {
-              lap: car.lap,
-              driver: car.code,
-              message: `Contact! Front wing and suspension gone — I'm out!`,
-            });
-            return {
-              ...car,
-              retired: true,
-              speedKmh: 0,
-              laneOffset: laneOffset >= 0 ? 4.8 : -4.8,
-            };
+          const contactProb = (paceMode === 'ATTACK' ? 0.012 : 0.003) * dt;
+          if (Math.random() < contactProb) {
+            if (!car.isPlayer && !alreadyRetired && Math.random() < 0.25) {
+              trackStatus = 'SC';
+              scTimer = 18;
+              events = pushEvent(events, {
+                lap: car.lap,
+                type: 'CRASH',
+                title: `CRASH: ${car.code} & ${aheadCar.code}`,
+                message: `${car.code} made heavy contact battling ${aheadCar.code} and is out! Safety Car deployed.`,
+              });
+              radioFeed = pushRadio(radioFeed, {
+                lap: car.lap,
+                driver: car.code,
+                message: `Heavy contact! Suspension broken — I'm out!`,
+              });
+              return {
+                ...car,
+                retired: true,
+                speedKmh: 0,
+                laneOffset: laneOffset >= 0 ? 4.8 : -4.8,
+              };
+            } else if (!frontWingDamage) {
+              frontWingDamage = true;
+              if (car.isPlayer) {
+                events = pushEvent(events, {
+                  lap: car.lap,
+                  type: 'DAMAGE',
+                  title: `FRONT WING DAMAGE: ${car.code}`,
+                  message: `${car.code} clipped ${aheadCar.code} — front wing endplate damaged. Box to replace nose (+1.8s).`,
+                });
+                radioFeed = pushRadio(radioFeed, {
+                  lap: car.lap,
+                  driver: car.code,
+                  message: `Light contact with ${aheadCar.code}! Front wing is damaged — box to swap the nose (+1.8s)?`,
+                });
+              }
+            }
           }
         }
       }
@@ -533,9 +554,11 @@ export function stepRaceSimulation(prevState, rawDt) {
     const prevFrac = ((prevProg % 1) + 1) % 1;
     const nextFrac = ((nextProg % 1) + 1) % 1;
     if (boxThisLap && prevProg > 0.5 && prevFrac < 0.94 && nextFrac >= 0.94) {
-      const pitDuration = (circuit.pitLossSec / 6.5) * (trackStatus === 'SC' ? 0.72 : 1.0); // scaled nicely for real-time fun
+      const basePit = (circuit.pitLossSec / 6.5) * (trackStatus === 'SC' ? 0.72 : 1.0);
+      const pitDuration = basePit + (frontWingDamage ? 0.45 : 0);
       return {
         ...car,
+        frontWingDamage,
         inPit: true,
         pitTimer: pitDuration,
         pitTotalTime: pitDuration,
@@ -606,6 +629,7 @@ export function stepRaceSimulation(prevState, rawDt) {
       paceMode,
       ersMode,
       boxThisLap,
+      frontWingDamage,
       nextCompound,
       tireWear: nextWear,
       tireAge,
