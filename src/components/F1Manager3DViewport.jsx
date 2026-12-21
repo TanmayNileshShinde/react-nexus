@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { TIRE_COMPOUNDS } from '../utils/f1ManagerData';
+import { createSculptedF1Car } from '../utils/f1CarMesh';
 
 function buildTrackRibbonGeometry(curve, segments, halfWidth, yOffset = 0, uvRepeat = 60) {
   const positions = [];
@@ -88,124 +89,6 @@ function createAsphaltTexture() {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   return tex;
-}
-
-function buildF1CarMesh(primaryHex, secondaryHex, accentHex, tireHex) {
-  const group = new THREE.Group();
-
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(primaryHex),
-    metalness: 0.45,
-    roughness: 0.25,
-  });
-  const carbonMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(secondaryHex || '#161618'),
-    metalness: 0.25,
-    roughness: 0.55,
-  });
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(accentHex || '#ffffff'),
-    metalness: 0.4,
-    roughness: 0.3,
-  });
-
-  // Floor & bargeboard
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 3.6), carbonMat);
-  floor.position.set(0, 0.14, 0);
-  floor.castShadow = true;
-  group.add(floor);
-
-  // Sculpted Monocoque + Nose Cone (+Z is forward)
-  const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.34, 2.3), bodyMat);
-  monocoque.position.set(0, 0.34, -0.15);
-  monocoque.castShadow = true;
-  group.add(monocoque);
-
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 1.25), bodyMat);
-  nose.position.set(0, 0.26, 1.45);
-  nose.rotation.x = 0.08;
-  nose.castShadow = true;
-  group.add(nose);
-
-  // Sidepods
-  const sidepodGeo = new THREE.BoxGeometry(0.34, 0.28, 1.45);
-  const leftPod = new THREE.Mesh(sidepodGeo, bodyMat);
-  leftPod.position.set(-0.42, 0.29, -0.18);
-  const rightPod = new THREE.Mesh(sidepodGeo, bodyMat);
-  rightPod.position.set(0.42, 0.29, -0.18);
-  group.add(leftPod, rightPod);
-
-  // Engine Cover Fin
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.36, 1.05), accentMat);
-  fin.position.set(0, 0.58, -0.65);
-  group.add(fin);
-
-  // Halo + Driver Helmet
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 16, Math.PI), carbonMat);
-  halo.rotation.y = Math.PI / 2;
-  halo.position.set(0, 0.48, 0.25);
-  group.add(halo);
-
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), accentMat);
-  helmet.position.set(0, 0.52, 0.12);
-  group.add(helmet);
-
-  // Front Wing
-  const frontWing = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 0.42), carbonMat);
-  frontWing.position.set(0, 0.16, 1.92);
-  group.add(frontWing);
-
-  const frontFlap = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 0.18), bodyMat);
-  frontFlap.position.set(0, 0.21, 1.82);
-  frontFlap.rotation.x = 0.2;
-  group.add(frontFlap);
-
-  // Rear Wing + DRS Flap (pivoted for Active Aero)
-  const wingPylon = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.2), carbonMat);
-  wingPylon.position.set(0, 0.52, -1.72);
-  group.add(wingPylon);
-
-  const rearWingMain = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.06, 0.3), carbonMat);
-  rearWingMain.position.set(0, 0.76, -1.75);
-  group.add(rearWingMain);
-
-  const drsFlap = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.05, 0.18), bodyMat);
-  drsFlap.position.set(0, 0.84, -1.8);
-  group.add(drsFlap);
-
-  // ERS / Rain Tail Light
-  const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
-  const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.06), tailLightMat);
-  tailLight.position.set(0, 0.26, -1.88);
-  group.add(tailLight);
-
-  // 4 Wheels + Pirelli Colored Sidewall Rings
-  const wheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.28, 16);
-  wheelGeo.rotateZ(Math.PI / 2);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 });
-  const ringGeo = new THREE.TorusGeometry(0.21, 0.024, 6, 18);
-  ringGeo.rotateY(Math.PI / 2);
-  const tireMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(tireHex) });
-
-  const wheelPositions = [
-    [-0.72, 0.28, 1.25],
-    [0.72, 0.28, 1.25],
-    [-0.74, 0.28, -1.25],
-    [0.74, 0.28, -1.25],
-  ];
-
-  wheelPositions.forEach(([wx, wy, wz]) => {
-    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-    wheel.position.set(wx, wy, wz);
-    wheel.castShadow = true;
-    const ring = new THREE.Mesh(ringGeo, tireMat);
-    ring.position.set(wx > 0 ? 0.145 : -0.145, 0, 0);
-    wheel.add(ring);
-    group.add(wheel);
-  });
-
-  group.scale.set(0.92, 0.92, 0.92);
-  return { group, drsFlap, tireMat, tailLightMat };
 }
 
 export default function F1Manager3DViewport({
@@ -396,13 +279,25 @@ export default function F1Manager3DViewport({
     const rainPoints = new THREE.Points(rainGeo, rainMat);
     scene.add(rainPoints);
 
-    // Build all 22 F1 Cars
+    // Build all 22 Sculpted F1 Cars + 60fps Interpolation State
     const carMeshes = new Map();
+    const smoothCars = new Map();
     raceState.cars.forEach((car) => {
       const compColor = TIRE_COMPOUNDS[car.compound]?.color || '#eab308';
-      const meshObj = buildF1CarMesh(car.primary, car.secondary, car.accent, compColor);
+      const meshObj = createSculptedF1Car({
+        primary: car.primary,
+        secondary: car.secondary,
+        accent: car.accent,
+        tireHex: compColor,
+      });
+      meshObj.group.scale.set(0.92, 0.92, 0.92);
       scene.add(meshObj.group);
       carMeshes.set(car.id, meshObj);
+      smoothCars.set(car.id, {
+        prog: car.totalProgress,
+        lane: car.laneOffset,
+        steer: 0,
+      });
     });
 
     // Camera smooth state
@@ -418,10 +313,13 @@ export default function F1Manager3DViewport({
     });
 
     let animId = 0;
+    let lastFrameTime = performance.now();
     let lastLabelSync = 0;
 
     const animate = (now) => {
       animId = requestAnimationFrame(animate);
+      const dtFrame = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
       const state = raceStateRef.current;
       if (!state) return;
 
@@ -451,24 +349,47 @@ export default function F1Manager3DViewport({
         rainGeo.attributes.position.needsUpdate = true;
       }
 
-      // Position every car along spline
+      // Position every car along spline with 60fps sub-frame interpolation, wheel spin & cornering steer
       let focusCar = state.cars.find((c) => c.id === focusedIdRef.current) || state.cars[0];
       let focusPos = new THREE.Vector3();
       let focusTan = new THREE.Vector3(0, 0, 1);
 
       state.cars.forEach((car) => {
         const obj = carMeshes.get(car.id);
-        if (!obj) return;
+        const sm = smoothCars.get(car.id);
+        if (!obj || !sm) return;
 
-        const t = ((car.totalProgress % 1) + 1) % 1;
+        // Smoothly interpolate progress & lane offset at 60fps
+        const diff = car.totalProgress - sm.prog;
+        if (Math.abs(diff) > 0.15) {
+          sm.prog = car.totalProgress;
+        } else {
+          sm.prog += diff * Math.min(1, dtFrame * 14);
+        }
+        const targetLane = car.inPit ? -5.8 : car.laneOffset;
+        sm.lane += (targetLane - sm.lane) * Math.min(1, dtFrame * 10);
+
+        const t = ((sm.prog % 1) + 1) % 1;
+        const tAhead = ((t + 0.012) % 1 + 1) % 1;
         const pt = curve.getPointAt(t);
         const tan = curve.getTangentAt(t).normalize();
+        const tanAhead = curve.getTangentAt(tAhead).normalize();
         const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
 
-        const pitOffset = car.inPit ? -5.8 : car.laneOffset;
-        const worldPos = pt.clone().addScaledVector(right, pitOffset);
+        // Compute corner curvature for front-wheel steering & subtle chassis roll
+        const turnCrossY = tan.x * tanAhead.z - tan.z * tanAhead.x;
+        const targetSteer = THREE.MathUtils.clamp(turnCrossY * 3.8, -0.35, 0.35);
+        sm.steer += (targetSteer - sm.steer) * Math.min(1, dtFrame * 12);
+
+        const worldPos = pt.clone().addScaledVector(right, sm.lane);
         obj.group.position.copy(worldPos);
         obj.group.lookAt(worldPos.clone().add(tan));
+        obj.group.rotateZ(sm.steer * 0.12);
+
+        // Spin all 4 wheels & steer front pair
+        const wheelSpin = (car.speedKmh / 35) * dtFrame;
+        obj.wheels.forEach((w) => { w.rotation.x += wheelSpin; });
+        obj.frontSteerPivots.forEach((p) => { p.rotation.y = sm.steer; });
 
         // Tire compound color & DRS flap visual
         const compHex = TIRE_COMPOUNDS[car.compound]?.color || '#eab308';
@@ -519,7 +440,7 @@ export default function F1Manager3DViewport({
 
       renderer.render(scene, camera);
 
-      // Update projected HTML driver tags (~15fps to avoid React overhead)
+      // Update projected HTML driver tags (~15fps) with anti-overlap nudge
       if (now - lastLabelSync > 66) {
         lastLabelSync = now;
         const w = container.clientWidth;
@@ -534,8 +455,15 @@ export default function F1Manager3DViewport({
           const proj = obj.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)).project(camera);
           if (proj.z > 1 || proj.z < -1) return;
           const sx = (proj.x * 0.5 + 0.5) * w;
-          const sy = (-proj.y * 0.5 + 0.5) * h;
+          let sy = (-proj.y * 0.5 + 0.5) * h;
           if (sx < 10 || sx > w - 10 || sy < 10 || sy > h - 10) return;
+
+          // Nudge vertically if overlapping an existing badge
+          for (const existing of nextLabels) {
+            if (Math.abs(existing.x - sx) < 72 && Math.abs(existing.y - sy) < 22) {
+              sy = existing.y - 24;
+            }
+          }
 
           nextLabels.push({
             id: car.id,

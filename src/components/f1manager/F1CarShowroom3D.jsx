@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { createSculptedF1Car } from '../../utils/f1CarMesh';
 
 export default function F1CarShowroom3D({
   primary = '#ff8000',
@@ -62,82 +63,17 @@ export default function F1CarShowroom3D({
     stageGroup.add(ring);
 
     // Sculpted 2026 F1 Car
-    const car = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(primary), metalness: 0.55, roughness: 0.22 });
-    const carbonMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(secondary), metalness: 0.3, roughness: 0.5 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(accent), metalness: 0.45, roughness: 0.25 });
+    const carObj = createSculptedF1Car({ primary, secondary, accent, tireHex: '#ef4444' });
+    carObj.group.scale.set(1.16, 1.16, 1.16);
+    materialsRef.current = {
+      bodyMat: carObj.materials.bodyMat,
+      carbonMat: carObj.materials.carbonMat,
+      accentMat: carObj.materials.accentMat,
+      ringMat,
+      rimLight,
+    };
 
-    materialsRef.current = { bodyMat, carbonMat, accentMat, ringMat, rimLight };
-
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 4.3), carbonMat);
-    floor.position.y = 0.15;
-    car.add(floor);
-
-    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.4, 2.7), bodyMat);
-    monocoque.position.set(0, 0.39, -0.2);
-    car.add(monocoque);
-
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.25, 1.55), bodyMat);
-    nose.position.set(0, 0.3, 1.75);
-    nose.rotation.x = 0.08;
-    car.add(nose);
-
-    const leftPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 1.75), bodyMat);
-    leftPod.position.set(-0.5, 0.34, -0.25);
-    const rightPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 1.75), bodyMat);
-    rightPod.position.set(0.5, 0.34, -0.25);
-    car.add(leftPod, rightPod);
-
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 1.3), accentMat);
-    stripe.position.set(0, 0.66, -0.78);
-    car.add(stripe);
-
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 10, 20, Math.PI), carbonMat);
-    halo.rotation.y = Math.PI / 2;
-    halo.position.set(0, 0.56, 0.3);
-    car.add(halo);
-
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), accentMat);
-    helmet.position.set(0, 0.6, 0.14);
-    car.add(helmet);
-
-    const frontWing = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.07, 0.52), carbonMat);
-    frontWing.position.set(0, 0.17, 2.3);
-    const frontFlap = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.06, 0.24), accentMat);
-    frontFlap.position.set(0, 0.23, 2.18);
-    frontFlap.rotation.x = 0.22;
-    car.add(frontWing, frontFlap);
-
-    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.54, 0.24), carbonMat);
-    pylon.position.set(0, 0.62, -2.05);
-    const rearMain = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.07, 0.36), carbonMat);
-    rearMain.position.set(0, 0.9, -2.08);
-    const rearFlap = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.06, 0.22), bodyMat);
-    rearFlap.position.set(0, 1.0, -2.14);
-    car.add(pylon, rearMain, rearFlap);
-
-    const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.34, 24);
-    wheelGeo.rotateZ(Math.PI / 2);
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.72 });
-    const tireRingGeo = new THREE.TorusGeometry(0.25, 0.028, 8, 24);
-    tireRingGeo.rotateY(Math.PI / 2);
-    const tireRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-
-    [
-      [-0.86, 0.34, 1.5],
-      [0.86, 0.34, 1.5],
-      [-0.88, 0.34, -1.5],
-      [0.88, 0.34, -1.5],
-    ].forEach(([wx, wy, wz]) => {
-      const w = new THREE.Mesh(wheelGeo, wheelMat);
-      w.position.set(wx, wy, wz);
-      const r = new THREE.Mesh(tireRingGeo, tireRingMat);
-      r.position.set(wx > 0 ? 0.175 : -0.175, 0, 0);
-      w.add(r);
-      car.add(w);
-    });
-
-    stageGroup.add(car);
+    stageGroup.add(carObj.group);
     scene.add(stageGroup);
 
     let animId = 0;
