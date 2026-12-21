@@ -238,3 +238,53 @@ export function processPrincipalCommand({ text, channelId, raceState }) {
 
   return { carPatches, replies };
 }
+
+/**
+ * Live NVIDIA Nemotron LLM Pit-Wall Radio Responder.
+ * Calls /api/nvidia (dev proxy or Vercel serverless function) and falls back cleanly.
+ */
+export async function askNvidiaPitWall({ text, channelId, raceState, fallbackReplies = [] }) {
+  const playerCars = raceState.cars.filter((c) => c.isPlayer);
+  const c1 = playerCars[0];
+  const c2 = playerCars[1];
+  const fmtCar = (c, idx) =>
+    c
+      ? `${c.code} (P${c.position}, ${c.compound} ${Math.round((1 - c.tireWear) * 100)}% life, ERS ${Math.round(c.ers * 100)}%, mode ${c.paceMode}, Eng: ${getEngineerName(c.id, idx)})`
+      : '';
+
+  const speaker = fallbackReplies[0]?.speaker || 'PIT WALL';
+  const role = fallbackReplies[0]?.role || 'ENG_1';
+  const isDriverOnly = channelId === 'd1' || channelId === 'd2' || channelId === 'drivers';
+
+  const systemPrompt = [
+    `You are ${speaker} in an F1 2026 live race at ${raceState.circuit?.name || 'Grand Prix'} (Lap ${raceState.currentLap}/${raceState.totalLaps}, ${raceState.weather}, ${Math.round((raceState.trackWetness || 0) * 100)}% wet, flag: ${raceState.trackStatus}).`,
+    `Live telemetry: ${fmtCar(c1, 0)}${c2 ? ' | ' + fmtCar(c2, 1) : ''}.`,
+    isDriverOnly
+      ? 'Respond in-character as an F1 driver over team radio in 1 punchy, realistic sentence (max 18 words). No markdown, no quotes.'
+      : 'Respond in-character as an F1 race engineer / pit wall in 1 crisp, realistic sentence (max 20 words) referencing real numbers if helpful. No markdown, no quotes.',
+  ].join(' ');
+
+  try {
+    const res = await fetch('/api/nvidia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: text },
+        ],
+        max_tokens: 120,
+        temperature: 0.65,
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+    });
+    if (!res.ok) return fallbackReplies;
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content?.trim();
+    if (!content) return fallbackReplies;
+    return [{ role, speaker, message: content.replace(/^["']|["']$/g, '') }];
+  } catch {
+    return fallbackReplies;
+  }
+}

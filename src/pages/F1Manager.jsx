@@ -43,6 +43,7 @@ import {
   RADIO_CHANNELS,
   getEngineerName,
   processPrincipalCommand,
+  askNvidiaPitWall,
   speakRadioMessage,
 } from '../utils/f1RadioComms';
 import F1Manager3DViewport from '../components/F1Manager3DViewport';
@@ -246,7 +247,7 @@ export default function F1Manager() {
     prevRadioCountRef.current = raceState.radioFeed.length;
   }, [raceState?.radioFeed?.length, soundEnabled, radioAudioOn, channelListen]);
 
-  const handleSendPrincipalRadio = (rawText) => {
+  const handleSendPrincipalRadio = async (rawText) => {
     const text = (rawText ?? radioInput).trim();
     if (!text || !raceState) return;
     emitFeedback('tap');
@@ -260,34 +261,49 @@ export default function F1Manager() {
 
     const channelLabel = RADIO_CHANNELS.find((c) => c.id === radioChannel)?.short || 'ALL 4';
 
+    // Apply car strategy patches & show Principal's transmission immediately
     setRaceState((prev) => {
       if (!prev) return prev;
       const nextCars = prev.cars.map((c) => (carPatches[c.id] ? { ...c, ...carPatches[c.id] } : c));
-      const newEntries = [
-        ...replies.map((r, i) => ({
-          id: `rep-${Date.now()}-${i}`,
-          lap: prev.currentLap,
-          driver: r.speaker,
-          role: r.role,
-          message: r.message,
-        })).reverse(),
-        {
-          id: `tp-${Date.now()}`,
-          lap: prev.currentLap,
-          driver: `PRINCIPAL -> ${channelLabel}`,
-          role: 'PRINCIPAL',
-          message: text,
-        },
-      ];
+      const outgoing = {
+        id: `tp-${Date.now()}`,
+        lap: prev.currentLap,
+        driver: `PRINCIPAL -> ${channelLabel}`,
+        role: 'PRINCIPAL',
+        message: text,
+      };
       return {
         ...prev,
         cars: nextCars,
-        radioFeed: [...newEntries, ...prev.radioFeed].slice(0, 20),
+        radioFeed: [outgoing, ...prev.radioFeed].slice(0, 20),
+      };
+    });
+
+    // Generate live NVIDIA Nemotron AI response (with instant fallback)
+    const aiReplies = await askNvidiaPitWall({
+      text,
+      channelId: radioChannel,
+      raceState,
+      fallbackReplies: replies,
+    });
+
+    setRaceState((prev) => {
+      if (!prev) return prev;
+      const incoming = aiReplies.map((r, i) => ({
+        id: `rep-${Date.now()}-${i}`,
+        lap: prev.currentLap,
+        driver: r.speaker,
+        role: r.role,
+        message: r.message,
+      }));
+      return {
+        ...prev,
+        radioFeed: [...incoming.reverse(), ...prev.radioFeed].slice(0, 20),
       };
     });
 
     if (radioAudioOn && soundEnabled) {
-      replies.forEach((r, idx) => {
+      aiReplies.forEach((r, idx) => {
         setTimeout(() => {
           speakRadioMessage({ text: r.message, role: r.role, audioEnabled: true, queue: true });
         }, idx * 140);
